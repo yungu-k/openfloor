@@ -1,0 +1,5 @@
+{
+  "_comment": "복사해서 privacy.json 으로 (gitignored — 목록 자체가 민감정보다). 수집기 출력(state.json)에서 마스킹: home_prefixes 는 ~ 로 접히고, mask_words 가 포함된 경로 세그먼트는 통째로 ▮ 처리된다.",
+  "home_prefixes": ["/home/<user>", "/mnt/c/Users/<user>", "C:/Users/<user>", "C:\\Users\\<user>"],
+  "mask_words": ["<실명>", "<계정명>", "<사내명>", "<고객명>"]
+}

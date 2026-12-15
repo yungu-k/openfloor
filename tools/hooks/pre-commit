@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# covers 오용만 막는 경량 pre-commit 훅.
+#
+# ## 왜 전체 audit 이 아닌가
+#
+# `docs_audit.py` 는 이 저장소에서 **1분 30초** 걸린다(실측 2026-09-10). 파일마다 git 을
+# 부르고 /mnt/c 가 느리다. **커밋마다 그걸 돌리면 9세션이 전부 막힌다.**
+# 여기서는 **git 호출이 필요 없는 covers 검사 하나만** 한다 — 스테이징된 md 만 본다.
+#
+# ## 무엇을 막나
+#
+# frontmatter `covers:` 에 **경로 대신 설명문**을 넣는 것. 2026-08-28 에 한 번 잡았는데
+# 새 문서들에서 또 났다 — **사람이 기억하는 방식이 두 번 실패했다.**
+#
+# ## none — 「덮는 코드가 없다」는 판단
+#
+# `covers: none` 은 **경로가 아니라 판단**이다(planner 2026-09-10). 검사 없이 통과시킨다.
+# 정확히 `none` 한 낱말일 때만이다 — `none, collector/x.py` 같은 혼합은 막는다.
+# **둘 중 하나가 거짓말이기 때문이다.** 덮는 코드가 있으면 none 이 거짓이고,
+# 없으면 그 경로가 거짓이다.
+#
+# ⚠ `covers` 자체가 없는 것은 **여기서 안 막는다.** 「covers 든 none 이든 반드시」를
+# 하드 실패로 걸면 사람이 아무 경로나 채워 넣는다. 그럼 지금 막는 그 오용이
+# **통과하는 모양**으로 돌아온다. 경고는 채우게 만들고 오류는 때우게 만든다.
+#
+# ## 우회
+#
+#     git commit --no-verify        # 급할 때. 막지 않는다
+#
+# 막으면 사람들이 훅을 지운다. 지워진 훅은 아무것도 안 막는다.
+#
+# ## 이 훅이 도는지 확인하는 법
+#
+# **실행 비트로는 알 수 없다.** `/mnt/c` 는 drvfs 라 전 파일이 `-rwxrwxrwx` 로 보인다.
+# 이 저장소에서 확인 수단은 `stat` 이 아니라 **커밋을 시도해 보는 것**뿐이다.
+set -uo pipefail
+
+files=$(git diff --cached --name-only --diff-filter=ACM -z | tr '\0' '\n' | grep -E '\.md$' || true)
+[ -z "$files" ] && exit 0
+
+bad=0
+while IFS= read -r f; do
+  [ -z "$f" ] && continue
+  # frontmatter 의 covers 줄만 뽑는다 (첫 --- 블록 안)
+  covers=$(git show ":$f" 2>/dev/null | awk '
+    NR==1 && $0!="---" {exit}
+    NR>1 && $0=="---" {exit}
+    /^covers:/ {sub(/^covers:[[:space:]]*/,""); print}
+  ')
+  covers=$(echo "$covers" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+  [ -z "$covers" ] && continue
+  # 정확히 한 낱말 none — 판단이지 경로가 아니다. 검사 없이 통과.
+  # ⚠ 대소문자를 무시한다. 감사 도구(docs_audit.py)가 `.lower() == "none"` 으로 보므로
+  # 여기서 소문자만 통과시키면 `None` 이 **감사는 통과하고 훅은 막는** 상태가 된다 —
+  # 두 검사가 다른 답을 내면 사람이 어느 쪽을 믿을지 정하게 된다(2026-09-10).
+  [ "$(echo "$covers" | tr 'A-Z' 'a-z')" = "none" ] && continue
+  IFS=',' read -ra parts <<< "$covers"
+  for p in "${parts[@]}"; do
+    p=$(echo "$p" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+    [ -z "$p" ] && continue
+    # 여기 온 none 은 혼합이다 — 위에서 단독 none 은 이미 빠져나갔다
+    if [ "$p" = "none" ] || [ "$p" = "None" ] || [ "$p" = "NONE" ]; then
+      echo "  ✗ $f — none 은 경로와 못 섞는다(덮는 코드가 있든가 없든가 하나다): $covers"
+      bad=$((bad+1))
+      continue
+    fi
+    if [ ! -e "$p" ]; then
+      echo "  ✗ $f — covers 경로가 실재하지 않음: $p"
+      bad=$((bad+1))
+    fi
+  done
+done <<< "$files"
+
+if [ "$bad" -gt 0 ]; then
+  cat >&2 <<MSG
+
+covers 오용 $bad 건. 커밋을 멈춘다.
+
+  covers 는 **이 문서가 설명하는 코드 경로**다. 설명문이 아니다.
+    맞음:  covers: collector/collector.py, app/main.py
+    맞음:  covers: none                  # 덮는 코드가 없다는 판단
+    틀림:  covers: 캐릭터 리그 — 기하·자세 규격
+    틀림:  covers: none, collector/x.py  # 둘 중 하나가 거짓말이다
+
+  경로가 없거나 오타면 그것도 여기서 걸린다.
+  급하면 우회:  git commit --no-verify
+
+MSG
+  exit 1
+fi
+exit 0

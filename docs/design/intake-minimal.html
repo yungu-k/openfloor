@@ -1,0 +1,266 @@
+<!doctype html><html lang="ko"><meta charset="utf-8">
+<title>인테이크 최소안 — design 시안</title>
+<!--
+  오너 인테이크 창구 **최소안** 시안 (design, 2026-09-11)
+  규격: docs/design/owner-intake-display-v1.md §5「최소안」
+
+  ⚠ 이것은 **검사 리그용 시안**이다. office.html 이 정본이고 여기 CSS 는 그 어휘의 사본이다.
+     구현할 때 이 파일을 복사하지 말고 **규격을 읽고 office.html 어휘로** 써라.
+  ⚠ 카드 내용은 **합성**이다. 실명·사내 식별자·고객사 없음.
+
+  ?broken=<키> 로 **일부러 규격을 깬다** — 검사가 빨강을 낼 수 있는지 보는 용도다.
+     noword   상태 낱말을 지운다        → D7 빨강
+     nozero   미접수 0건 줄을 숨긴다     → D1 빨강
+     norelay  전사 표식을 지운다         → D2 빨강
+     noconfirm 확인 전/후를 같은 모양으로 → D3 빨강
+     noorigin origin 없는 카드를 직접 카드처럼 → D4 빨강
+     dup      한 카드를 두 구획에        → D5 빨강
+     zeroread 못 읽음을 0건으로          → D6 빨강
+-->
+<style>
+  :root{--bg:#fff;--text:#1c1f24;--sub:#6b7280;--line:#e3e6ea;--accent:#1d5fd0}
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#14171b;--text:#e8eaed;--sub:#9aa3ad;--line:#2b3037;--accent:#7ea8f5}}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font:13px/1.5 system-ui,"Malgun Gothic",sans-serif}
+  .panel{width:360px;padding:12px 14px}
+  /* ── 아래는 office.html .owner 어휘의 사본이다 ── */
+  .ohead{font-size:12px;font-weight:700;color:var(--accent);margin:12px 0 6px}
+  .ohead b{font-variant-numeric:tabular-nums}
+  .oitem{padding:5px 0;border-left:2px solid transparent;padding-left:8px}
+  .oitem.hard{border-left-color:var(--accent)}
+  .orow{display:flex;gap:8px;align-items:baseline}
+  .otitle{font-size:12px;flex:1}
+  .oage{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;flex:none}
+  .oage.old{color:var(--text);font-weight:700}   /* 낡음은 색이 아니라 대비로 */
+  .owhy,.oby{font-size:11px;color:var(--sub);line-height:1.45}
+  .omore{font-size:11px;color:var(--sub);padding-left:8px}
+  /* ── 최소안이 더하는 세 줄 ── */
+  .ohead.neutral{color:var(--sub)}          /* accent 는 「확인 필요」 하나만 쓴다 */
+  .done{opacity:.55}
+  .relay{border-left:2px dotted var(--line);padding-left:8px;margin-top:2px}
+  .relay.ok{border-left-style:solid}        /* 오너가 확인함 */
+</style>
+<div class="panel" id="panel"></div>
+<script>
+const Q = new URLSearchParams(location.search);
+const BROKEN = Q.get("broken") || "";
+const CH = Q.get("channel") || "items";     // items | empty | unreadable
+
+// 합성 카드. 실명·사내 식별자 없음.
+const CARDS = [
+  {id:"i7", title:"리포트 차트 배치 재검토", state:"new", ago:"1일째", old:true,
+   origin:"relay", source:"WSL · 09-10 16:40",
+   quote:"차트 배치나 차트 디자인좀 다시 한번 검토해달라", confirmed:false,
+   relay_note:"회의 중 구두로 들었고 화면을 같이 보고 있었다"},
+  {id:"i8", title:"Digest 메일 문구", state:"new", ago:"4시간", origin:"owner"},
+  {id:"i5", title:"다국어 토글", state:"done_pending", ago:"2시간", origin:"relay",
+   source:"세션 · 09-09 11:02", quote:"영문도 같이 보이게 해줘", confirmed:"09-11 10:22", by:"PM"},
+  {id:"i6", title:"인테이크 창구", state:"seen", ago:"1시간", origin:"owner", by:"design"},
+  {id:"i4", title:"원인 미상 상태 추가", state:"doing", ago:"오늘", origin:"owner", by:"dev2"},
+  {id:"i12", title:"출처가 안 적힌 카드", state:"seen", ago:"방금", by:"?"},
+  {id:"i9", title:"훅 승인", state:"doing", ago:"3일째", old:true, origin:"owner",
+   by:"devops", blocked_on:"owner"},
+  {id:"i10", title:"차트 색 확정", state:"doing", ago:"1일째", origin:"owner",
+   by:"design2", blocked_on:"card:i4"},
+  {id:"i11", title:"외부 인증서 갱신", state:"doing", ago:"2일째", old:true,
+   origin:"owner", by:"devops", blocked_on:"external"},
+  {id:"i17", title:"문 경로 재측정", state:"doing", ago:"4일째", origin:"owner", by:"QA"},
+  {id:"i18", title:"팔레트 검증", state:"seen", ago:"3일째", origin:"owner", by:"design2"},
+  {id:"i15", title:"타임라인 밀도", state:"doing", ago:"2일째", origin:"owner", by:"dev"},
+  {id:"i16", title:"GIF 재촬영", state:"doing", ago:"1일째", origin:"owner", by:"design"},
+  {id:"i20", title:"규격 확정", state:"doing", ago:"3일째", old:true, origin:"owner",
+   by:"design", blocked_on:"card:i21"},                  // i20 ↔ i21 순환
+  {id:"i21", title:"구현 착수", state:"doing", ago:"3일째", old:true, origin:"owner",
+   by:"dev", blocked_on:"card:i20"},
+  {id:"i13", title:"문 안내 문구", state:"doing", ago:"5시간", origin:"owner",
+   by:"tw", blocked_on:"card:i1"},                       // i1 은 closed → 풀렸다
+  {id:"i14", title:"참조가 사라진 카드", state:"doing", ago:"6시간", origin:"owner",
+   by:"dev", blocked_on:"card:i99"},                     // i99 는 목록에 없다 → 모른다
+  {id:"i1", title:"문 조형 v3", state:"closed", ago:"어제", origin:"owner"},
+  {id:"i2", title:"빈 의자", state:"closed", ago:"그제", origin:"owner"},
+];
+const WORD = {new:"미접수", seen:"접수", doing:"진행", done_pending:"확인 필요", closed:"완료"};
+// 구획은 「누가 움직여야 하나」로만 갈린다 — 상태 값이 늘어도 구획은 안 는다
+// 🔴 구획은 「누가 움직여야 하나」의 **답 수만큼** 있다. blocked_on 이 새 답(「아무도」)을
+//    만들었으므로 구획이 하나 늘었다 — 규칙이 바뀐 게 아니라 답이 늘었다.
+// 🔴 blocked_on 이 state 를 이긴다 (planner v1-b §8). 막힘은 진행 축이 아니라 별도 축이다.
+const ZONES = [
+  {key:"new",   head:"미접수",        accent:false, foldable:false},
+  {key:"mine",  head:"오너 차례",     accent:true,  foldable:false},
+  {key:"ours",  head:"우리 차례",     accent:false, foldable:true },
+  {key:"wait",  head:"기다림",        accent:false, foldable:false},
+  {key:"done",  head:"완료",          accent:false, foldable:true },
+];
+// 🔴 blocked_on:"card:<id>" 는 **참조가 닫히면 뜻이 없어지는데 아무도 안 지운다**(planner §3-1-1).
+//    값은 세션 파일이라 화면이 못 지운다 — **드러내기만 한다.**
+//    ⚠ 참조를 **못 찾으면 「풀림」이라 말하지 않는다.** 모르는 것을 아는 척하면 안 된다(불변식 28).
+// 🔴 순환 막힘 (planner v1-d §3-1-2). i1→i2→i1 이면 **둘 다 영원히 기다리는데
+//    둘 다 「안 닫혔다」라 정상으로 보인다.** 경과 시간으로도 안 드러난다 —
+//    **오래 기다리는 카드와 영원히 기다릴 카드가 같은 모양**이다.
+//    길이 2 만이 아니라 **닫힌 고리 전부**를 본다.
+function cycleOf(c){
+  if (BROKEN === "nocycle") return null;
+  if (BROKEN === "cyclealways" && c.blocked_on) return [c.id, "?"];
+  const next = x => {
+    if (!x || !x.blocked_on || !x.blocked_on.startsWith("card:")) return null;
+    return CARDS.find(y => y.id === x.blocked_on.slice(5)) || null;
+  };
+  const path = [c.id]; let cur = next(c);
+  while (cur){
+    if (cur.id === c.id) return path.concat(c.id);      // 제자리로 돌아왔다 = 고리
+    if (path.includes(cur.id)) return null;             // 남의 고리에 붙은 꼬리다
+    path.push(cur.id); cur = next(cur);
+  }
+  return null;
+}
+function blockRef(c){
+  if (!c.blocked_on || !c.blocked_on.startsWith("card:")) return null;
+  const rid = c.blocked_on.slice(5);
+  const ref = CARDS.find(x => x.id === rid);
+  if (BROKEN === "freedalways") return { rid, freed: true };       // 빨강용: 늘 풀렸다고 우긴다
+  if (BROKEN === "freedunknown") return { rid, freed: !ref };      // 빨강용: 모르는 걸 풀렸다고 한다
+  if (!ref) return { rid, unknown: true };
+  return { rid, freed: ref.state === "closed" && BROKEN !== "nofreed" };
+}
+function zoneOf(c){
+  if (c.state === "new") return "new";
+  if (c.state === "closed") return "done";
+  if (BROKEN !== "noblock"){                       // ← 빨강용: 막힘을 무시하면 D8 이 잡는다
+    if (c.blocked_on === "owner") return "mine";   // state 와 무관하게 오너 차례
+    const r = blockRef(c);
+    // 🔴 막힘이 풀렸으면 **우리 차례다.** 구획은 「누가 움직이나」이므로 여기서 옮긴다 —
+    //    기다림에 두면 그 구획이 묘지가 되고, 묘지가 된 구획은 아무도 안 본다.
+    if (cycleOf(c)) return "ours";                 // 고리를 끊는 건 우리다
+    if (r && r.freed) return "ours";
+    if (c.blocked_on) return "wait";               // card:<id> · external — 아무도 안 움직인다
+  }
+  if (c.state === "done_pending") return "mine";
+  return "ours";
+}
+// 낱말은 「무엇을 기다리나」까지 말한다. 막힌 카드도 **진행 상태를 안 잃는다**
+function words(c){
+  const w = [];
+  const r = blockRef(c);
+  // 풀린 표식은 **남아 있다는 사실까지** 말한다 — 지우는 건 세션이 한다
+  const cyc = cycleOf(c);
+  if (cyc) w.push(`서로 기다림 — 아무도 못 푼다 · ${cyc.map(x => "#" + x).join(" → ")}`);
+  else if (r && r.freed) w.push(`풀림 — #${r.rid} 닫혔다 · 표식이 남아 있다`);
+  else if (r && r.unknown) w.push(`#${r.rid} 끝나야 · 그 카드를 못 찾았다`);
+  if (c.blocked_on === "owner") w.push("답 필요");
+  else if (c.blocked_on === "external") w.push("사외 대기");
+  else if (c.blocked_on && !r) w.push(`${c.blocked_on.replace("card:", "#")} 끝나야`);
+  else if (c.blocked_on && r && !r.freed && !r.unknown) w.push(`#${r.rid} 끝나야`);
+  if (c.state === "done_pending") w.push("확인 필요");
+  if (WORD[c.state] && c.state !== "done_pending") w.push(WORD[c.state]);
+  return w;
+}
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function cardHtml(c, zone){
+  // origin 이 없으면 직접 카드처럼 그리지 않는다 — 「출처 미상」이 낫다 (불변식 28)
+  const unknown = !c.origin && BROKEN !== "noorigin";
+  const isRelay = c.origin === "relay";
+
+  let relay = "";
+  if ((isRelay || unknown) && BROKEN !== "norelay"){
+    const solid = c.confirmed && BROKEN !== "noconfirm";
+    const line = unknown ? "출처 미상 — 오너가 쓴 것인지 모른다"
+      : (c.confirmed ? `PM 이 옮겨 적음 · 오너가 확인함 ${c.confirmed}`
+                     : "PM 이 옮겨 적음 · 원문 아님 — 오너 확인 전");
+    relay = `<div class="relay${solid ? " ok" : ""}" data-relay="1">` +
+      `<div class="owhy">${esc(line)}</div>` +
+      (c.quote ? `<div class="owhy">「${esc(c.quote)}」</div>` : "") +
+      (c.relay_note ? `<div class="owhy" data-note="1">PM 이 적음: ${esc(c.relay_note)}</div>` : "") +
+      (c.source ? `<div class="oby">${esc(c.source)}</div>` : "") + `</div>`;
+  }
+  const meta = (BROKEN === "noword" ? [] : words(c)).concat(c.by ? [c.by] : []).join(" · ");
+  return `<div class="oitem${zone === "done" ? " done" : ""}" data-id="${esc(c.id)}" data-zone="${zone}">` +
+    `<div class="orow"><span class="otitle">${esc(c.title)}</span>` +
+    `<span class="oage${c.old ? " old" : ""}">${esc(c.ago)}</span></div>` +
+    (meta ? `<div class="oby">${esc(meta)}</div>` : "") + relay + `</div>`;
+}
+
+function render(){
+  const p = document.getElementById("panel");
+  if (CH === "unreadable"){
+    // 🔴 못 읽은 것과 0건은 다른 모양이다. 같게 그리면 거짓말이다
+    p.innerHTML = BROKEN === "zeroread"
+      ? `<div class="ohead neutral" data-zone-head="new">미접수 <b>0</b>건</div>`
+      : `<div class="ohead neutral" data-unreadable="1">맡긴 목록을 못 읽었다</div>`;
+    return;
+  }
+  if (CH === "partial-owner" || CH === "partial-progress"){
+    /* 🔴 반쪽이면 **구획을 안 만든다.** 구획은 state 에서 나오는데 state 가 없으면
+     * 구획을 그리는 순간 거짓말이다 — 「진행이 안 보이는 카드」가 「아무도 안 봤다」가 된다.
+     * 불완전한 표시보다 「못 했다」가 낫다(불변식 28). */
+    const ownerOnly = CH === "partial-owner";
+    // partialzone = 빨강용: 상태를 모르는데 구획을 그린다 → D9 가 잡아야 한다
+    const fakeZone = BROKEN === "partialzone"
+      ? `<div class="ohead neutral" data-zone-head="new">미접수 <b>4</b>건</div>` : "";
+    p.innerHTML = `<div class="ohead" data-title="1">내가 맡긴 것</div>` + fakeZone +
+      `<div class="ohead neutral" data-partial="1">` +
+      (ownerOnly ? "진행 파일을 못 읽었다 — 상태를 모른다. 아래는 요구문뿐이다"
+                 : "요구 파일을 못 읽었다 — 요구문을 모른다. 아래는 진행뿐이다") + `</div>` +
+      CARDS.slice(0, 4).map(c => `<div class="oitem" data-id="${esc(c.id)}" data-zone="partial">` +
+        `<div class="orow"><span class="otitle">` +
+        esc(ownerOnly ? c.title : `#${c.id}`) + `</span>` +
+        `<span class="oage">${esc(c.ago)}</span></div>` +
+        `<div class="oby">` + esc(ownerOnly ? "상태 못 읽음" : (WORD[c.state] || "?")) +
+        `</div></div>`).join("");
+    return;
+  }
+  const cards = CH === "empty" ? [] : CARDS;
+  let html = `<div class="ohead" data-title="1">내가 맡긴 것 <b>${cards.length}</b></div>`;
+  for (const z of ZONES){
+    let rows = cards.filter(c => zoneOf(c) === z.key);
+    // 🔴 수선이 필요한 것(순환·풀린 표식)은 진행 중인 것들 사이에 묻히면 안 된다
+    if (z.key === "ours" && BROKEN !== "nosort"){
+      const fix = c => (cycleOf(c) ? 2 : ((blockRef(c) || {}).freed ? 1 : 0));
+      rows = rows.slice().sort((a, b) => fix(b) - fix(a));
+    }
+    // ⚠ 중복은 **안 접히는 구획**에 심는다. 접히는 구획에 심으면 접힘이 결함을 가려
+    //    D5 가 「눈 없음」이 된다(2026-09-11 실측으로 드러났다).
+    if (BROKEN === "dup" && z.key === "wait") rows = rows.concat(cards.filter(c => c.state === "new"));
+    // 🔴 미접수 줄은 0건에도 렌더한다. 숨기면 0건과 「줄을 안 그린다」가 같은 모양이 된다
+    const mustShow = z.key === "new" ? BROKEN !== "nozero" : rows.length > 0;
+    if (!mustShow) continue;
+    const oldest = rows.find(r => r.old);
+    html += `<div class="ohead${z.accent ? "" : " neutral"}" data-zone-head="${z.key}">` +
+      `${esc(z.head)} <b>${rows.length}</b>건` +
+      (z.key === "new" && oldest ? ` · 가장 오래된 것 ${esc(oldest.ago)}` : "") + `</div>`;
+    /* 🔴 2026-09-11 재판정 — **아직 안 끝난 구획은 접지 않는다.**
+     *
+     * QA L10: 「그 외 n건」이 **표식일 뿐 손잡이가 아니다**(cursor·role·tabindex 없음).
+     * ⇒ 20건이면 5장 + 「그 외 15건」이고 **오너가 맡긴 15건을 화면에서 볼 방법이 없다.**
+     *
+     * 🔴 **「그 외 n건」은 「여기 더 있다」는 약속이다. 지킬 수단이 없으면 그 표식은 거짓말이다.**
+     *   ⇒ 펼칠 수 있으면 접어도 된다 · 못 펼치는데 **안 끝난 일**이면 **접지 마라**
+     *   ⇒ 못 펼치는데 **끝난 일**이면 접되 **약속을 안 한다**(「그 외 n건」을 안 쓴다)
+     *
+     * 「우리 차례」는 **오너가 맡긴, 아직 안 끝난 일**이다. 접으면 PM 판정
+     * 「편의가 기능을 이기면 안 된다」를 어긴다. ⇒ **전량.** 수선은 여전히 맨 앞이다. */
+    const FOLD_OURS = BROKEN === "foldours";     // ← 빨강용: 되살리면 D18 이 잡는다
+    let more = 0, doneNote = "";
+    const fix = rows.filter(c => cycleOf(c) || (blockRef(c) || {}).freed);
+    const rest = rows.filter(c => !fix.includes(c));
+    if (z.key === "ours"){
+      // 수선 맨 앞 · 전량. ⚠ 순서가 구조가 되면 D17 이 눈을 잃어서 **깰 수 있게** 둔다
+      rows = BROKEN === "nosort" ? rest.concat(fix) : fix.concat(rest);
+      if (FOLD_OURS && rest.length > 5 + 1){ more = rest.length - 5; rows = fix.concat(rest.slice(0, 5)); }
+    } else if (z.key === "done" && !Q.get("opendone")){
+      /* 완료는 끝난 일이라 접어도 된다. 다만 **「그 외 n건」을 안 쓴다** —
+       * 펼칠 수단이 없는데 「더 있다」고 하면 약속을 어긴다. **안 싣는다고 말한다.** */
+      doneNote = BROKEN === "morewording" ? `그 외 ${rows.length}건`
+                                          : `완료 ${rows.length}건 — 이 화면에 안 싣는다`;
+      rows = [];
+    }
+    html += rows.map(c => cardHtml(c, z.key)).join("");
+    if (more > 0) html += `<div class="omore" data-more="${z.key}">그 외 ${more}건</div>`;
+    if (doneNote) html += `<div class="omore" data-note-done="1">${esc(doneNote)}</div>`;
+  }
+  p.innerHTML = html;
+}
+render();
+</script>

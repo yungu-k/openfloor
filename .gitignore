@@ -1,0 +1,28 @@
+collector/out/
+__pycache__/
+collector/office-live.png
+config/privacy.json
+collector/walk-*.png
+config/rooms.local.json
+config/teams.local.json
+config/runners.local.json
+config/sources.local.json
+config/signals.local.json
+config/office.local.json
+docs/design/audit-board*.png
+docs/design/probe-*.png
+docs/design/_out/
+config/pending-owner.local.json
+config/intake.local.json
+config/intake-progress.local.json
+config/ours.local.json
+config/run-collector.local.env
+# 🔴 **파생물은 글로브로 덮는다.** 정본만 파일명으로 막으면 `.tmp`·`.bak`·회전본이
+# **같은 내용의 다른 이름**으로 샌다 — 「이 파일을 막았다」와 「이 내용을 막았다」는
+# 다른 문장이다(dev 지적 2026-09-11, `.bak` 이 실제로 안 막혀 있었다).
+config/*.local.json.*
+docs/design/*.prev.png
+docs/design/*.new.png
+
+# 검수 도구 의존성 — 저장소에 안 들어간다. 브라우저 바이너리는 ~/.cache/ms-playwright 에 별도.
+node_modules/

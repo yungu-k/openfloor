@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>AI Team Office — 시안 v1 (사내용)</title>
+<style>
+  /* 콘셉트 시안. 토큰은 visual-grammar-v1.md §4가 정본. 작업명은 전부 가짜다. */
+  :root{
+    --bg:#0E1117; --floor:#131822; --room:#1A2130; --room-lit:#232C3F;
+    --lamp:#F5C86E; --line:#2A3242; --text:#E8EAF0; --sub:#9AA4B8;
+    --accent:#8B93FF; --warn:#FF6B6B;
+    --planner:#8F5CA6; --dev:#4E8DEE; --qa:#189E92; --qa2:#A28F12;
+    --design:#E1559A; --tw:#CE7F2E; --skin:#E8C49C;
+  }
+  .light{
+    --bg:#F4F5F7; --floor:#ECEEF1; --room:#FFFFFF; --room-lit:#FFF9EE;
+    --lamp:#E2A83D; --line:#DDE1E7; --text:#1D2129; --sub:#5E6675;
+    --accent:#4F46E5; --warn:#C42B3D;
+    --planner:#7A3F94; --dev:#2A6BD4; --qa:#068C7E; --qa2:#988414;
+    --design:#C22770; --tw:#AD5D0E;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#000;font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;
+       display:flex;flex-direction:column;gap:28px;padding:28px;align-items:center}
+  .frame{width:1280px;background:var(--bg);color:var(--text);border-radius:14px;overflow:hidden}
+  .board-label{width:1280px;color:#8b93a5;font-size:13px;font-weight:700}
+
+  /* 헤더 */
+  header{display:flex;align-items:center;gap:14px;padding:0 20px;height:56px;
+         border-bottom:1px solid var(--line)}
+  header h1{font-size:15px;letter-spacing:.02em}
+  header .chips{display:flex;gap:8px;margin-left:12px}
+  .chip{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);
+        border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-variant-numeric:tabular-nums}
+  .chip b{color:var(--text);font-weight:700}
+  .chip .d{width:7px;height:7px;border-radius:50%}
+  .chip.alert{border-color:var(--warn);color:var(--warn)}
+  .chip.alert b{color:var(--warn)}
+  header .clock{margin-left:auto;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+
+  /* 본문 */
+  .main{display:grid;grid-template-columns:1fr 320px}
+  .office{background:var(--floor);padding:18px 20px 20px}
+
+  .rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .room{background:var(--room);border:1px solid var(--line);border-radius:12px;
+        min-height:172px;position:relative;display:flex;flex-direction:column}
+  .room.lit{background:var(--room-lit)}
+  .room.lit::before{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;
+        background:linear-gradient(180deg,color-mix(in srgb,var(--lamp) 13%,transparent),transparent 42%)}
+  .room .head{display:flex;align-items:center;gap:8px;padding:10px 14px 0;font-size:13px;font-weight:700}
+  .room .lamp{width:8px;height:8px;border-radius:50%;background:var(--line)}
+  .room.lit .lamp{background:var(--lamp);box-shadow:0 0 8px var(--lamp)}
+  .room .floorarea{flex:1;display:flex;align-items:flex-end;gap:18px;padding:6px 18px 8px}
+  .room .task{border-top:1px solid var(--line);padding:7px 14px 9px;font-size:12px;color:var(--sub);
+        white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .room.dim .head,.room.dim .task{color:var(--sub);opacity:.75}
+  .room.meeting .floorarea{align-items:center;justify-content:center;color:var(--sub);font-size:12px}
+
+  /* 캐릭터 */
+  .char{position:relative;display:flex;flex-direction:column;align-items:center;width:56px}
+  .char svg{display:block}
+  .char .tag{margin-top:3px;font-size:11px;color:var(--sub);background:var(--bg);
+        border:1px solid var(--line);border-radius:999px;padding:0 7px;line-height:16px}
+  .char.blocked .tag{border-color:var(--warn);color:var(--warn)}
+  .char .alertb{position:absolute;top:-16px;left:50%;transform:translateX(-50%);
+        background:var(--warn);color:#fff;font-size:10px;font-weight:800;border-radius:50%;
+        width:17px;height:17px;display:flex;align-items:center;justify-content:center}
+  .char.dim{opacity:.6;filter:saturate(.5)}
+  .bubble{position:absolute;bottom:calc(100% + 6px);left:-6px;
+        background:var(--text);color:var(--bg);font-size:11px;font-weight:600;
+        border-radius:999px;padding:4px 11px;white-space:nowrap;z-index:3}
+  .bubble::after{content:"";position:absolute;top:100%;left:22px;
+        border:5px solid transparent;border-top-color:var(--text)}
+  .bubble .k{opacity:.65;margin-right:4px}
+
+  /* 복도 */
+  .corridor{display:flex;align-items:center;gap:14px;margin:14px 2px;padding:8px 16px;
+        border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);min-height:96px}
+  .corridor .dest{font-size:12px;color:var(--sub)}
+  .corridor .arrow{color:var(--sub);letter-spacing:2px}
+
+  /* 하단 밴드 */
+  .bottom{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+  .zone{background:var(--room);border:1px solid var(--line);border-radius:12px;min-height:132px;
+        display:flex;flex-direction:column}
+  .zone .head{padding:10px 14px 0;font-size:13px;font-weight:700;color:var(--sub)}
+  .zone .floorarea{flex:1;display:flex;align-items:flex-end;gap:16px;padding:6px 18px 12px}
+  .pegboard{font-size:12px;color:var(--sub);padding:0 14px 12px}
+  .sofa{width:88px;height:26px;border-radius:8px 8px 4px 4px;background:var(--line);margin-left:-72px}
+
+  /* 상세 드로어 */
+  aside{border-left:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:12px}
+  aside .who{display:flex;align-items:center;gap:10px}
+  aside .who .dot{width:12px;height:12px;border-radius:4px;background:var(--qa2)}
+  aside .who b{font-size:14px}
+  aside .who span{font-size:12px;color:var(--sub)}
+  aside .now{font-size:12px;background:var(--room);border:1px solid var(--line);
+        border-radius:10px;padding:9px 12px;line-height:1.5}
+  aside h3{font-size:11px;color:var(--sub);letter-spacing:.08em;font-weight:700}
+  .tl{display:flex;flex-direction:column;gap:0;font-size:12px}
+  .tl .e{display:grid;grid-template-columns:40px 12px 1fr;gap:8px;padding:7px 0;position:relative}
+  .tl .e time{color:var(--sub);font-variant-numeric:tabular-nums;font-size:11px;padding-top:1px}
+  .tl .e .n{width:8px;height:8px;border-radius:50%;background:var(--line);margin-top:3px}
+  .tl .e.msg .n{background:var(--accent)}
+  .tl .e.move .n{background:var(--lamp)}
+  .tl .e p{line-height:1.45;color:var(--text)}
+  .tl .e p .m{color:var(--sub)}
+
+  /* 라이트 컴포넌트 스트립 */
+  .strip{width:1280px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;background:var(--bg);
+        border-radius:14px;padding:18px 20px;color:var(--text)}
+  .strip .cap{grid-column:1/-1;font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+
+<div class="board-label">A. 메인 화면 · 다크 (기본)</div>
+<div class="frame">
+  <header>
+    <h1>Openfloor</h1>
+    <div class="chips">
+      <span class="chip"><span class="d" style="background:var(--lamp)"></span>작업중 <b>3</b></span>
+      <span class="chip"><span class="d" style="background:var(--accent)"></span>이동 <b>1</b></span>
+      <span class="chip"><span class="d" style="background:var(--line)"></span>유휴 <b>1</b></span>
+      <span class="chip alert"><span class="d" style="background:var(--warn)"></span>차단 <b>1</b></span>
+    </div>
+    <span class="clock">2026-09-09 14:07</span>
+  </header>
+  <div class="main">
+    <div class="office">
+      <div class="rooms">
+        <div class="room lit">
+          <div class="head"><span class="lamp"></span>재고 시스템</div>
+          <div class="floorarea">
+            <div class="char">
+              <span class="bubble"><span class="k">보고</span>재고 API 페이지네이션 수정 중</span>
+              <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/>
+                <rect x="10" y="21" width="20" height="22" rx="7" fill="var(--dev)"/>
+                <rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--line)"/>
+                <rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--line)"/></svg>
+              <span class="tag">dev</span>
+            </div>
+            <div class="char">
+              <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/>
+                <rect x="10" y="21" width="20" height="22" rx="7" fill="var(--qa2)"/>
+                <rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--line)"/>
+                <rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--line)"/></svg>
+              <span class="tag">QA2</span>
+            </div>
+          </div>
+          <div class="task">재고 API 페이지네이션 수정 · 회귀 테스트</div>
+        </div>
+        <div class="room lit">
+          <div class="head"><span class="lamp"></span>예약 앱</div>
+          <div class="floorarea">
+            <div class="char">
+              <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/>
+                <rect x="10" y="21" width="20" height="22" rx="7" fill="var(--design)"/>
+                <rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--line)"/>
+                <rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--line)"/></svg>
+              <span class="tag">design</span>
+            </div>
+          </div>
+          <div class="task">예약 캘린더 화면 시안</div>
+        </div>
+        <div class="room lit">
+          <div class="head"><span class="lamp"></span>정산 파이프라인</div>
+          <div class="floorarea">
+            <div class="char blocked">
+              <span class="alertb">!</span>
+              <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/>
+                <rect x="10" y="21" width="20" height="22" rx="7" fill="var(--planner)"/>
+                <rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--line)"/>
+                <rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--line)"/></svg>
+              <span class="tag">planner</span>
+            </div>
+          </div>
+          <div class="task">정산 스키마 합의 대기 — 차단 41분</div>
+        </div>
+        <div class="room dim">
+          <div class="head"><span class="lamp"></span>사내 위키</div>
+          <div class="floorarea"></div>
+          <div class="task">대기 중</div>
+        </div>
+        <div class="room dim">
+          <div class="head"><span class="lamp"></span>모바일 QA 리그</div>
+          <div class="floorarea"></div>
+          <div class="task">대기 중</div>
+        </div>
+        <div class="room dim meeting">
+          <div class="head"><span class="lamp"></span>회의실</div>
+          <div class="floorarea">비어 있음</div>
+          <div class="task">최근 회의 13:22 — dev ↔ QA2</div>
+        </div>
+      </div>
+      <div class="corridor">
+        <div class="char">
+          <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/>
+            <rect x="10" y="21" width="20" height="22" rx="7" fill="var(--qa)"/>
+            <rect x="10" y="44" width="5.5" height="13" rx="2.5" fill="var(--line)" transform="rotate(-14 13 44)"/>
+            <rect x="24" y="44" width="5.5" height="13" rx="2.5" fill="var(--line)" transform="rotate(14 27 44)"/></svg>
+          <span class="tag">QA</span>
+        </div>
+        <span class="arrow">›››</span>
+        <span class="dest">모바일 QA 리그로 이동 중</span>
+      </div>
+      <div class="bottom">
+        <div class="zone">
+          <div class="head">라운지</div>
+          <div class="floorarea">
+            <div class="char dim">
+              <svg viewBox="0 0 40 52" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/>
+                <rect x="10" y="21" width="20" height="18" rx="7" fill="var(--tw)"/>
+                <rect x="12" y="39" width="16" height="6" rx="3" fill="var(--line)"/></svg>
+              <span class="tag">tw</span>
+            </div>
+            <div class="sofa"></div>
+          </div>
+        </div>
+        <div class="zone">
+          <div class="head">현관 — 퇴근 보드</div>
+          <div class="floorarea"></div>
+          <div class="pegboard">퇴근 0 · 전원 출근</div>
+        </div>
+      </div>
+    </div>
+    <aside>
+      <div class="who"><span class="dot"></span><div><b>QA2</b><br><span>QA 엔지니어 · 재고 시스템</span></div></div>
+      <div class="now">회귀 테스트 46건 실행 중 — 실패 2건 원인 추적</div>
+      <h3>활동 타임라인</h3>
+      <div class="tl">
+        <div class="e"><time>14:02</time><span class="n"></span><p>테스트 리그 재실행 <span class="m">runner --suite regression</span></p></div>
+        <div class="e msg"><time>13:58</time><span class="n"></span><p>[요청] → dev <span class="m">페이지네이션 경계값 스펙 확인</span></p></div>
+        <div class="e move"><time>13:41</time><span class="n"></span><p>방 이동 <span class="m">모바일 QA 리그 → 재고 시스템</span></p></div>
+        <div class="e"><time>13:22</time><span class="n"></span><p>회의실 <span class="m">dev와 4회 왕복 — 실패 케이스 공유</span></p></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="board-label">B. 라이트 토큰 검증 스트립 (동일 컴포넌트)</div>
+<div class="strip light">
+  <div class="room lit">
+    <div class="head"><span class="lamp"></span>재고 시스템</div>
+    <div class="floorarea">
+      <div class="char">
+        <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/>
+          <rect x="10" y="21" width="20" height="22" rx="7" fill="var(--dev)"/>
+          <rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="#b7bdc7"/>
+          <rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="#b7bdc7"/></svg>
+        <span class="tag">dev</span>
+      </div>
+    </div>
+    <div class="task">재고 API 페이지네이션 수정</div>
+  </div>
+  <div class="room dim">
+    <div class="head"><span class="lamp"></span>사내 위키</div>
+    <div class="floorarea"></div>
+    <div class="task">대기 중</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;justify-content:center">
+    <span class="chip"><span class="d" style="background:var(--lamp)"></span>작업중 <b>3</b></span>
+    <span class="chip alert"><span class="d" style="background:var(--warn)"></span>차단 <b>1</b></span>
+  </div>
+  <div class="cap">라이트 파생 토큰 — 불 켜짐은 명도 승격 대신 웜 틴트(#FFF9EE)로 표현</div>
+</div>
+
+</body>
+</html>

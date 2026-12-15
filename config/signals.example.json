@@ -1,0 +1,21 @@
+{
+  "_comment": "복사해서 signals.local.json 으로 (gitignored — 팀 규약·사내 스택 자국이 들어간다). ⚠ 이건 **화면 언어와 다른 축**이다: 여기 적는 것은 「우리가 무슨 말로 부르나」가 아니라 「**관찰 대상이 무슨 말을 쓰나**」다. 화면을 영어로 바꿔도 이 목록은 그대로 둔다. ⚠ **키 단위 교체다**(합치기가 아니다) — 한 항목을 적으면 그 항목의 기본값은 사라진다. 두 언어를 다 쓰려면 둘 다 적는다. 모르는 항목 이름을 적으면 기동을 거부한다(오타를 조용히 흡수하면 「적었는데 안 먹는다」가 된다). 파일이 없으면 아래 기본값으로 돈다.",
+
+  "_blocked_markers": "메시지 꼬리표로 「막힘」을 판정한다. 우리 팀 규약이라 다른 팀은 자기 것을 쓴다. 기본값: [\"[차단]\", \"[BLOCKED]\"]",
+  "blocked_markers": ["[차단]", "[BLOCKED]"],
+
+  "_permission_markers": "훅 알림에서 「승인 대기」를 가려낸다. Claude Code 메시지는 사용자 로케일을 따르므로 이 자리는 이미 로케일 종속이다 — 쓰는 언어를 적어라. 기본값: [\"permission\", \"권한\"]",
+  "permission_markers": ["permission", "권한"],
+
+  "_commands": "셸 명령 → 행위 키. 정규식이고 소문자로 맞춘 명령 조각에 건다. 기본값은 우리 스택(vitest/playwright/pytest)이라 남의 스택에는 안 맞는다 — 자기 러너를 적어라.",
+  "wait_commands": ["\\b(sleep|wait)\\b"],
+  "save_commands": ["git\\s+(commit|add|stage)"],
+  "deploy_commands": ["(git\\s+push|scp|rsync|schtasks|deploy|ssh )"],
+  "test_commands": ["(vitest|playwright|pytest|jest|npm (run )?test|--list|--check)"],
+  "review_commands": ["^(ls|cat|head|tail|curl|find|grep|rg|wc|stat|git (status|log|diff|show))\\b"],
+
+  "_ext": "편집 대상 확장자 → 문서/설정/코드. 목록에 없으면 코드로 친다.",
+  "doc_ext": [".md", ".txt", ".rst", ".adoc"],
+  "conf_ext": [".json", ".yaml", ".yml", ".toml", ".ini", ".env", ".xml"],
+  "code_ext": [".ts", ".tsx", ".js", ".jsx", ".py", ".java", ".css", ".html", ".sh", ".sql"]
+}

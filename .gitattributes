@@ -1,0 +1,3 @@
+# 셸 스크립트·훅은 늘 LF — Windows(autocrlf) 로 받아 WSL/리눅스 bash 로 돌리면 CRLF 가 문법 오류를 낸다
+*.sh text eol=lf
+tools/hooks/pre-commit text eol=lf

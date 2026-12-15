@@ -1,0 +1,12 @@
+node_modules/
+frames/
+*.gif
+_final-view.png
+frames.prev/
+frames-v4/
+frames-v4.prev/
+*-still.png
+_final-view*
+frames-v4-en/
+frames-v4-en.prev/
+_probe/

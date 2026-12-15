@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>활동 오버레이 데모 — 동사 4종 × 양 테마</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#000;font-family:"Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;
+       display:flex;flex-direction:column;gap:18px;padding:22px;align-items:center}
+  .theme{width:1000px;border-radius:14px;padding:18px 22px;background:var(--bg);color:var(--text)}
+  .dark{--bg:#0E1117;--room:#1A2130;--floorband:#171D2A;--baseboard:#242C3C;--line:#2A3242;
+        --text:#E8EAF0;--sub:#9AA4B8;--chip:#222A3A;--desk:#2A3345;--desk-top:#39445A;
+        --skin:#E8C49C;--leg:#454F63;--char-shadow:rgba(0,0,0,.45)}
+  .light{--bg:#F1F2F5;--room:#FFFFFF;--floorband:#EFF0F4;--baseboard:#E2E4EA;--line:#DFE2E8;
+        --text:#1D2129;--sub:#5E6675;--chip:#EEF0F3;--desk:#D8DBE2;--desk-top:#E8EAEF;
+        --skin:#E8C49C;--leg:#B7BDC7;--char-shadow:rgba(20,28,45,.22)}
+  h2{font-size:13px;margin-bottom:12px;color:var(--sub)}
+  .row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .cellwrap{background:var(--room);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .verbline{padding:9px 13px 0;font-size:12px;color:var(--sub)}
+  .verb{display:inline-block;background:var(--chip);color:var(--sub);border-radius:999px;
+        font-size:10.5px;font-weight:700;padding:1px 8px;margin-right:6px;vertical-align:1px}
+  .floorzone{margin-top:10px;background:var(--floorband);border-top:1px solid var(--baseboard);
+        display:flex;align-items:flex-end;padding:4px 18px 10px;min-height:76px}
+  .seat{display:flex;flex-direction:column;align-items:center;position:relative}
+  .charrow{display:flex;align-items:flex-end}
+  .char{position:relative;display:flex;flex-direction:column;align-items:center;z-index:1}
+  .char::after{content:"";width:26px;height:6px;border-radius:50%;background:var(--char-shadow);
+        filter:blur(1px);margin-top:-4px}
+  .char svg{display:block}
+  .desk{width:54px;height:15px;border-radius:4px 4px 2px 2px;background:var(--desk);
+        border-top:2px solid var(--desk-top);margin-top:-8px;z-index:2;position:relative}
+  .desk::after{content:"";position:absolute;top:-6px;left:50%;transform:translateX(-52%);
+        width:13px;height:8px;border-radius:2px 2px 0 0;background:var(--leg)}
+  .tag{margin-top:4px;font-size:11px;color:var(--sub);background:var(--room);
+        border:1px solid var(--line);border-radius:999px;padding:0 7px;line-height:16px;z-index:3}
+
+  /* 활동 슬롯 — 몸 옆 */
+  .act{margin-left:8px;margin-bottom:18px}
+  .dots{display:flex;gap:4px;margin-left:8px;margin-bottom:20px}
+  .dots i{width:4px;height:4px;border-radius:50%;background:var(--sub);display:block;
+        animation:blink 1.2s infinite}
+  .dots.slow i{animation-duration:2.4s}
+  .dots i:nth-child(2){animation-delay:.2s} .dots i:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  @keyframes page-turn{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.82)}}
+  .act-read .pg.r{transform-origin:9px 7px;animation:page-turn 2.8s ease-in-out infinite}
+  .bubble{position:absolute;bottom:calc(100% + 8px);left:-6px;background:var(--text);color:var(--bg);
+        font-size:11px;font-weight:600;border-radius:999px;padding:4px 11px;white-space:nowrap;z-index:5}
+  .bubble::after{content:"";position:absolute;top:100%;left:22px;border:5px solid transparent;
+        border-top-color:var(--text)}
+  .bubble .k{opacity:.65;margin-right:4px}
+</style>
+</head>
+<body>
+<div class="theme dark"><h2>다크 — 활동 슬롯(몸 옆 8px)</h2><div class="row" id="r-dark"></div></div>
+<div class="theme light"><h2>라이트 — 동일</h2><div class="row" id="r-light"></div></div>
+<script>
+const BOOK = `<svg class="act act-read" viewBox="0 0 18 14" width="18" aria-hidden="true">
+  <path class="pg l" d="M9 3.4 C7 1.9 4.4 1.5 1.6 2.1 v8.8 C4.4 10.3 7 10.7 9 12.2 z" fill="var(--room)" stroke="var(--sub)" stroke-width="1.1" stroke-linejoin="round"/>
+  <path class="pg r" d="M9 3.4 C11 1.9 13.6 1.5 16.4 2.1 v8.8 C13.6 10.3 11 10.7 9 12.2 z" fill="var(--room)" stroke="var(--sub)" stroke-width="1.1" stroke-linejoin="round"/>
+</svg>`;
+const DOTS = (slow)=>`<span class="dots${slow?" slow":""}"><i></i><i></i><i></i></span>`;
+// 손 슬롯 정체성 소품을 가진 역할로 검증한다 — 충돌 확인이 목적
+const CASES = [
+  {verb:"편집", target:"office.html",       role:{d:"#2A6BD4",l:"#2A6BD4"}, name:"dev",
+   prop:`<rect x="27" y="30" width="10" height="6.5" rx="1" fill="var(--leg)"/><rect x="27" y="28.6" width="10" height="1.6" rx="0.8" fill="var(--text)"/>`, act:DOTS(false)},
+  {verb:"조사", target:"privacy.json",      role:{d:"#068C7E",l:"#068C7E"}, name:"QA",
+   prop:`<circle cx="32" cy="27" r="3.2" fill="none" stroke="var(--text)" stroke-width="1.5"/><line x1="34.4" y1="29.6" x2="37" y2="32.6" stroke="var(--text)" stroke-width="1.8"/>`, act:BOOK},
+  {verb:"실행", target:"~/deploy.sh",       role:{d:"#1E55B0",l:"#1E55B0"}, name:"devops",
+   prop:`<path d="M12.5 10 a7.5 7.5 0 0 1 15 0" fill="none" stroke="var(--text)" stroke-width="1.6"/><circle cx="12.5" cy="12" r="1.8" fill="var(--text)"/><circle cx="27.5" cy="12" r="1.8" fill="var(--text)"/>`, act:DOTS(true)},
+  {verb:"전달", target:"→ dev",             role:{d:"#7A3F94",l:"#7A3F94"}, name:"planner",
+   prop:`<rect x="29" y="26" width="8" height="11" rx="1.5" fill="var(--room)" stroke="var(--text)" stroke-width="1.2"/><line x1="31" y1="30" x2="35" y2="30" stroke="var(--text)"/><line x1="31" y1="33" x2="35" y2="33" stroke="var(--text)"/>`, act:"", bubble:"스펙 확인 요청"},
+];
+function cell(c, theme){
+  const role = theme==="dark" ? c.role.d : c.role.l;
+  const bubble = c.bubble ? `<span class="bubble"><span class="k">${c.verb}</span>${c.bubble}</span>` : "";
+  return `<div class="cellwrap">
+    <div class="verbline"><span class="verb">${c.verb}</span>${c.target}</div>
+    <div class="floorzone"><div class="seat"><div class="charrow">
+      <div class="char">${bubble}<svg viewBox="0 0 40 60" width="34" style="--role:${role}">
+        <circle cx="20" cy="11" r="8.5" fill="var(--skin)"/>
+        <rect x="10" y="21" width="20" height="22" rx="7" fill="var(--role)"/>
+        <rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/>
+        <rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/>
+        <g class="prop">${c.prop}</g></svg></div>${c.act}
+    </div><div class="desk"></div><span class="tag">${c.name}</span></div></div>
+  </div>`;
+}
+for(const theme of ["dark","light"]){
+  document.getElementById("r-"+theme).innerHTML = CASES.map(c=>cell(c,theme)).join("");
+}
+</script>
+</body>
+</html>

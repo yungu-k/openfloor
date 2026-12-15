@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Openfloor — mockup v4 (retro mono)</title>
+<!-- 픽셀 폰트 Galmuri (SIL OFL 1.1, quiple/galmuri). 못 받으면 시스템 고정폭으로 떨어진다 —
+     글자 모양이 바뀔 뿐 배치는 안 바뀐다(공간은 활자 불변). -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+  /* ── 토큰: 2비트 팔레트 — 네 톤뿐이다 ──────────────────────────────────
+     paper(바탕) · tone1(바닥·면) · tone2(보조 활자·셔츠) · ink(활자·선).
+     색상(hue)은 없다. 정체성은 이름표 + 머리 모양, 상태는 자리·자세·반전으로 나른다
+     (grammar §0 원칙 2 「정체성과 상태는 채널을 갈라 싣는다」 — 색 채널만 뺐다). */
+  :root{
+    --paper:#111214; --tone1:#1E2024; --tone2:#8C9099; --ink:#ECEDEF;
+    --px:3px;                 /* 픽셀 한 칸 — 선·테두리·스프라이트 전부 이 배수 */
+    --seat-w:72px; --seat-gap:12px;
+  }
+  :root[data-theme="light"]{ --paper:#F3F3F1; --tone1:#E1E1DD; --tone2:#767A82; --ink:#17181B; }
+  /* 틴트 변형 — 토큰 네 줄이면 끝난다. 시안 검토용이지 규격이 아니다 */
+  :root[data-tint="gb"]{ --paper:#0F380F; --tone1:#306230; --tone2:#8BAC0F; --ink:#9BBC0F; }
+  :root[data-tint="gb"][data-theme="light"]{ --paper:#E0F8D0; --tone1:#88C070; --tone2:#346856; --ink:#081820; }
+
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{background:var(--paper)}
+  body{background:var(--paper);color:var(--ink);
+       font:11px/16px Galmuri11,"Galmuri11 Regular",ui-monospace,"Malgun Gothic",monospace;
+       -webkit-font-smoothing:none;text-rendering:optimizeSpeed}
+  b{font-weight:700}
+  .frame{max-width:1320px;margin:0 auto}
+  .f14{font:14px/22px Galmuri14,Galmuri11,ui-monospace,monospace}
+  .f14b{font:700 14px/22px Galmuri14,Galmuri11,ui-monospace,monospace}
+  .sub{color:var(--tone2)}
+  .inv{background:var(--ink);color:var(--paper)}
+  .nums{font-variant-numeric:tabular-nums}
+  /* 픽셀 모서리 — 둥근 모서리 대신 한 칸을 깎는다 */
+  .pxc{clip-path:polygon(var(--px) 0,calc(100% - var(--px)) 0,100% var(--px),100% calc(100% - var(--px)),
+       calc(100% - var(--px)) 100%,var(--px) 100%,0 calc(100% - var(--px)),0 var(--px))}
+  .box{border:var(--px) solid var(--ink);background:var(--paper)}
+
+  /* ── HUD 헤더 — 게임 상단 상태 바 ──────────────────────────────────────── */
+  header{display:flex;align-items:center;gap:18px;padding:0 20px;min-height:48px;flex-wrap:wrap;
+         border-bottom:var(--px) solid var(--ink)}
+  header h1{font:700 14px/22px Galmuri14,Galmuri11,monospace;letter-spacing:.04em}
+  .hud{display:flex;gap:14px;flex-wrap:wrap}
+  .hud span{display:inline-flex;gap:6px;align-items:baseline;padding:2px 6px;border:var(--px) solid transparent}
+  .hud span b{font-size:14px;line-height:16px;font-family:Galmuri14,Galmuri11,monospace}
+  .hud span.on{border-color:var(--ink)}          /* 0 이 아닌 경보 칸만 테두리 */
+  .hud span.alarm{background:var(--ink);color:var(--paper)}
+  header .clock{margin-left:auto;display:flex;gap:8px;align-items:center}
+  header .clock i{width:7px;height:7px;background:var(--ink);display:inline-block}
+  header .clock i.stale{animation:blink 1s steps(1) infinite}
+  .seg{display:inline-flex;border:var(--px) solid var(--ink)}
+  .seg button{font:inherit;color:var(--tone2);background:none;border:0;padding:1px 7px;cursor:pointer}
+  .seg button.on{background:var(--ink);color:var(--paper)}
+
+  .main{display:grid;grid-template-columns:1fr 340px}
+  @media (max-width:980px){ .main{grid-template-columns:1fr} aside{border-left:0;border-top:var(--px) solid var(--ink)} }
+
+  /* ── 사무실 ───────────────────────────────────────────────────────────── */
+  .office{padding:18px 20px 22px;position:relative;overflow:hidden;
+          /* 바닥 — 2px 점 격자. 「복도」를 따로 그리지 않고 방 사이 바닥이 복도다 */
+          background:var(--paper) radial-gradient(var(--tone1) 1px,transparent 1px) 0 0/12px 12px}
+  .rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:44px 40px;position:relative;z-index:1}
+  .room{position:relative;border:var(--px) solid var(--ink);background:var(--paper);min-height:168px;
+        display:flex;flex-direction:column}
+  .room .rh{display:flex;align-items:baseline;gap:10px;padding:4px 10px;min-height:28px;
+            border-bottom:var(--px) solid var(--ink);overflow:hidden;white-space:nowrap}
+  .room .rh b{font:700 14px/20px Galmuri14,Galmuri11,monospace;letter-spacing:.02em}
+  .room .rh .rtask{color:var(--tone2);overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+  /* 불 켜짐 = 일하는 사람이 있다(불변식 8). 색 대신 **머리띠 반전**으로 켠다 */
+  .room.lit .rh{background:var(--ink);color:var(--paper)}
+  .room.lit .rh .rtask,.room.lit .rh .sub{color:var(--paper);opacity:.8}
+  .room .floor{margin-top:auto;background:var(--tone1);min-height:96px;position:relative;
+               display:flex;flex-wrap:wrap;align-items:flex-end;gap:0 var(--seat-gap);
+               padding:14px 30px 10px}
+  /* 문 — 측벽에 선다(불변식 34 천장 금지·34 측벽만). 벽을 **파낸 구멍**이라 바탕색이다 */
+  .door{position:absolute;bottom:-3px;width:12px;height:30px;background:var(--paper);
+        border:var(--px) solid var(--ink);border-bottom:0;z-index:2}
+  .door::after{content:"";position:absolute;top:13px;width:var(--px);height:var(--px);background:var(--ink)}
+  .door.l{left:-3px} .door.l::after{right:1px}
+  .door.r{right:-3px} .door.r::after{left:1px}
+
+  /* 자리 — 폭은 캐릭터 기준 상수(공간은 언어 불변, 불변식 18) */
+  .seat{width:var(--seat-w);display:flex;flex-direction:column;align-items:center;position:relative;cursor:pointer}
+  .seat svg{display:block;shape-rendering:crispEdges}
+  .seat .desk{width:60px;height:14px;margin-top:-12px;background:var(--tone1);
+              border:var(--px) solid var(--ink);border-bottom-width:0;position:relative;z-index:2}
+  .seat .desk::before{content:"";position:absolute;left:-3px;right:-3px;top:-6px;height:var(--px);background:var(--ink)}
+  .seat.lounge .desk{display:none}
+  .seat .tag{margin-top:4px;max-width:var(--seat-w);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+             padding:0 4px;background:var(--paper);border:var(--px) solid var(--ink);line-height:14px}
+  .seat.dim svg,.seat.dim .tag{opacity:.5}
+  .seat.sel .tag{background:var(--ink);color:var(--paper)}
+  .seat.sel::before{content:"";position:absolute;top:-14px;left:50%;margin-left:-6px;border:6px solid transparent;border-top:8px solid var(--ink)}
+  /* 활동 신호 — 몸 옆 슬롯(정체성 소품과 안 겹친다, rig §4-1). 세 가지뿐: 타이핑·읽기·실행 */
+  .sig{position:absolute;left:50%;margin-left:16px;top:18px;display:none;gap:3px}
+  .seat.working.act-type .sig.type,.seat.working.act-run .sig.run,.seat.working.act-read .sig.read{display:flex}
+  .sig i{width:var(--px);height:var(--px);background:var(--ink)}
+  .sig.type i{animation:blink 1.2s steps(1) infinite} .sig.type i:nth-child(2){animation-delay:.4s} .sig.type i:nth-child(3){animation-delay:.8s}
+  .sig.run{flex-direction:column} .sig.run i{animation:blink .9s steps(1) infinite} .sig.run i:nth-child(2){animation-delay:.3s} .sig.run i:nth-child(3){animation-delay:.6s}
+  .sig.read{width:12px;height:9px;border:var(--px) solid var(--ink);border-top:0;background:var(--paper)}
+  .sig.read i{width:var(--px);height:100%;margin:0 auto;animation:none}
+  /* 막힘 — 머리 위 「!」. 색이 아니라 **점멸 + 이름표 반전** */
+  .bang{position:absolute;top:-16px;left:50%;margin-left:-5px;font:700 14px/14px Galmuri14,monospace;display:none;
+        background:var(--ink);color:var(--paper);padding:0 3px;animation:blink .8s steps(1) infinite}
+  .seat.blocked .bang{display:block} .seat.blocked .tag{background:var(--ink);color:var(--paper)}
+  @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+  /* 걷기 — 두 프레임 교대(steps). 복도의 사람은 책상·이름표 없이 몸만 */
+  .walker{position:absolute;z-index:6;width:36px;cursor:pointer}
+  .walker .fa,.walker .fb{position:absolute;left:0;top:0}
+  .walker .fb{visibility:hidden}
+  .walker.go .fa{animation:fr .32s steps(1) infinite} .walker.go .fb{animation:fr .32s steps(1) infinite reverse}
+  @keyframes fr{0%,49%{visibility:visible}50%,100%{visibility:hidden}}
+  .walker.faceL svg{transform:scaleX(-1)}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+  /* 닫힌 방 — 문패 한 줄. 사람이 없는 방은 공간을 안 쓴다(접는 게 아니라 **작게 그린다**:
+     방은 사실이라 지우지 않는다, 불변식 15·24) */
+  .plates{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px 40px;margin-top:34px;position:relative;z-index:1}
+  .plate{display:flex;align-items:center;gap:10px;border:var(--px) solid var(--ink);background:var(--paper);
+         padding:4px 10px 4px 8px;min-height:34px;color:var(--tone2)}
+  .plate b{color:var(--ink);font:700 14px/20px Galmuri14,Galmuri11,monospace}
+  .plate .pdoor{width:9px;height:16px;border:var(--px) solid var(--ink);border-bottom:0;position:relative;flex:none}
+  .plate .pdoor::after{content:"";position:absolute;right:0;top:6px;width:var(--px);height:var(--px);background:var(--ink)}
+  .plate .when{margin-left:auto;white-space:nowrap}
+
+  /* 하단 구역 */
+  .bottom{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:44px 40px;margin-top:44px;position:relative;z-index:1}
+  .zone{position:relative;border:var(--px) solid var(--ink);background:var(--paper);min-height:120px;display:flex;flex-direction:column}
+  .zone .rh{padding:4px 10px;min-height:28px;border-bottom:var(--px) solid var(--ink);display:flex;gap:10px;align-items:baseline}
+  .zone .rh b{font:700 14px/20px Galmuri14,Galmuri11,monospace}
+  .zone .floor{margin-top:auto;background:var(--tone1);min-height:86px;position:relative;display:flex;align-items:flex-end;gap:0 var(--seat-gap);padding:14px 30px 10px;flex-wrap:wrap}
+  .mtable{position:absolute;bottom:10px;height:14px;background:var(--tone1);border:var(--px) solid var(--ink);z-index:1}
+  .sofa{position:absolute;right:40px;bottom:10px;width:84px;height:26px;border:var(--px) solid var(--ink);border-top-width:9px;background:var(--paper)}
+  .sofa::before,.sofa::after{content:"";position:absolute;top:-12px;width:9px;height:9px;border:var(--px) solid var(--ink);border-bottom:0;background:var(--paper)}
+  .sofa::before{left:-3px} .sofa::after{right:-3px}
+  .offlist{display:flex;flex-wrap:wrap;gap:6px 10px;padding:10px;align-content:flex-start}
+  .offlist span{color:var(--tone2);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+  .offlist span i{width:7px;height:7px;border:var(--px) solid var(--tone2);display:inline-block}
+  .zone .note{padding:0 10px 8px;color:var(--tone2)}
+
+  /* ── 관제판(우측) — 두 모드: 팀 / 한 사람 ──────────────────────────────── */
+  aside{border-left:var(--px) solid var(--ink);display:flex;flex-direction:column;min-width:0}
+  aside h3{font:700 11px/16px Galmuri11,monospace;letter-spacing:.14em;color:var(--tone2);padding:14px 14px 4px}
+  /* 접힌 띠 — 수신자가 다른 신호(오너 몫)는 **자리를 따로, 작게**(불변식 21). 수·나이는 항상 보인다 */
+  .strip{display:flex;align-items:center;gap:8px;padding:6px 14px;border-bottom:var(--px) solid var(--ink);cursor:pointer;user-select:none}
+  .strip .n{font:700 14px/16px Galmuri14,monospace}
+  .strip .age{color:var(--tone2);margin-left:auto;white-space:nowrap}
+  .strip .tri{width:0;height:0;border:5px solid transparent;border-left-color:var(--ink);margin-right:2px}
+  .strip.open .tri{transform:rotate(90deg)}
+  .strip.mine{background:var(--ink);color:var(--paper)} .strip.mine .age{color:var(--paper);opacity:.8}
+  .strip.mine .tri{border-left-color:var(--paper)}
+  .stripbody{display:none;border-bottom:var(--px) solid var(--ink);padding:6px 14px 10px}
+  .stripbody.open{display:block}
+  .oitem{padding:5px 0 5px 8px;border-left:var(--px) solid var(--tone1)}
+  .oitem.hard{border-left-color:var(--ink)}
+  .oitem .t{display:flex;gap:8px;align-items:baseline} .oitem .t span{flex:1;overflow-wrap:anywhere}
+  .oitem .by{color:var(--tone2)}
+  .ask{padding:8px 14px 10px;border-bottom:var(--px) solid var(--ink)}
+  .ask textarea{width:100%;font:inherit;color:var(--ink);background:var(--paper);border:var(--px) solid var(--ink);padding:6px 8px;min-height:48px;resize:vertical;display:none}
+  .ask.open textarea{display:block}
+  .ask .row{display:flex;gap:8px;align-items:center;margin-top:6px} .ask .row .msg{color:var(--tone2);flex:1}
+  .btn{font:inherit;cursor:pointer;background:var(--paper);color:var(--ink);border:var(--px) solid var(--ink);padding:2px 10px;line-height:16px}
+  .btn.inv{background:var(--ink);color:var(--paper)}
+
+  .board{display:grid;grid-template-columns:minmax(96px,36%) 1fr;column-gap:12px;row-gap:8px;padding:4px 14px 8px}
+  .board .bk{font-weight:700;overflow-wrap:anywhere} .board .bk.idle{color:var(--tone2);font-weight:400}
+  .bn{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--tone2)}
+  .who{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer}
+  .who i{width:7px;height:7px;background:var(--ink);display:inline-block;flex:none}
+  .who.idle i{background:none;border:var(--px) solid var(--tone2);width:7px;height:7px;box-sizing:border-box}
+  .who:hover{text-decoration:underline}
+  .feed{padding:0 14px}
+  .feed .e{display:grid;grid-template-columns:40px 1fr;gap:8px;padding:4px 0}
+  .feed .e time{color:var(--tone2)} .feed .e.quiet{color:var(--tone2)}
+  .foot{margin-top:auto;border-top:var(--px) solid var(--ink);padding:8px 14px;color:var(--tone2);display:flex;flex-direction:column;gap:2px}
+  .foot b{color:var(--ink)} .foot .bad{background:var(--ink);color:var(--paper);padding:0 4px}
+
+  /* 한 사람 모드 */
+  .pbar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:var(--px) solid var(--ink)}
+  .pname{display:flex;gap:10px;align-items:center;padding:12px 14px 4px}
+  .pname svg{shape-rendering:crispEdges;flex:none}
+  .pname .nm{font:700 14px/22px Galmuri14,monospace}
+  .pname .st{color:var(--tone2)}
+  .now{margin:6px 14px 0;padding:6px 10px;border:var(--px) solid var(--ink)}
+  .now .vb{display:inline-block;background:var(--ink);color:var(--paper);padding:0 6px;margin-right:8px;font-weight:700}
+  /* 오늘 띠 — 관측 해상도를 넘지 않는다(불변식 41): 분 단위, 5초 눈금 없음 */
+  .strip24{margin:10px 14px 4px;height:14px;border:var(--px) solid var(--ink);display:flex;overflow:hidden;background:var(--paper)}
+  .strip24 i{display:block;height:100%;min-width:2px;border-right:1px solid var(--paper)}
+  .strip24 i.work{background:var(--ink)}
+  .strip24 i.idle{background:repeating-linear-gradient(135deg,var(--tone2) 0 2px,transparent 2px 5px)}
+  .strip24 i.off{background:none}
+  .strip24 i.block{background:repeating-linear-gradient(90deg,var(--ink) 0 3px,var(--paper) 3px 6px)}
+  .ticks{display:flex;justify-content:space-between;margin:0 14px;color:var(--tone2)}
+  .seglist{padding:6px 14px}
+  .seglist .s{display:grid;grid-template-columns:84px 1fr 44px;gap:8px;padding:3px 0;align-items:baseline}
+  .seglist .s time{color:var(--tone2);white-space:nowrap}
+  .seglist .s .d{text-align:right;color:var(--tone2);white-space:nowrap}
+  .seglist .s.idle,.seglist .s.off{color:var(--tone2)}
+  .seglist .s.now{font-weight:700}
+  .legend{display:flex;gap:12px;padding:0 14px 6px;color:var(--tone2);flex-wrap:wrap}
+  .legend i{display:inline-block;width:12px;height:8px;border:1px solid var(--ink);vertical-align:-1px;margin-right:4px}
+  .kv{display:grid;grid-template-columns:84px 1fr;gap:4px 8px;padding:4px 14px 10px}
+  .kv .k{color:var(--tone2)}
+</style>
+</head>
+<body>
+<div class="frame">
+  <header>
+    <h1>OPENFLOOR</h1>
+    <div class="hud" id="hud"></div>
+    <span class="clock nums"><i id="live"></i><span id="clockT">—</span></span>
+    <span class="seg" id="lang"><button data-lang="en" class="on">EN</button><button data-lang="ko">KO</button></span>
+    <span class="seg" id="theme"><button data-theme="dark" class="on">DARK</button><button data-theme="light">LIGHT</button></span>
+    <span class="seg" id="tint" title="mockup only"><button data-tint="" class="on">MONO</button><button data-tint="gb">GB</button></span>
+  </header>
+  <div class="main">
+    <div class="office" id="office">
+      <div class="rooms" id="rooms"></div>
+      <div class="plates" id="plates"></div>
+      <div class="bottom" id="bottom"></div>
+    </div>
+    <aside id="aside"></aside>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   사전 — 라이브 office.html 의 LEX 키를 그대로 쓴다(새 키만 ui.v4.* 로 표시).
+   ═══════════════════════════════════════════════════════════════════════════ */
+const LEX = {
+  en: {
+    "act.doc":"Writing docs","act.code":"Editing code","act.test":"Writing tests","act.config":"Changing config",
+    "act.explore":"Reading code","act.web":"Researching","act.review":"Checking results","act.run":"Running a task",
+    "act.runtest":"Running tests","act.save":"Saving changes","act.deploy":"Deploying","act.wait":"Waiting on a result",
+    "act.talk":"Talking with a teammate","act.delegate":"Delegating work","act.share":"Sharing results","act.plan":"Planning",
+    "act.other":"Working",
+    "status.working":"Working","status.idle":"Idle","status.waiting":"Waiting for input","status.offline":"Off",
+    "wait.permission":"Needs approval","wait.stop":"Needs an answer",
+    "zone.meeting":"MEETING","zone.lounge":"LOUNGE","zone.offboard":"OFF TODAY","zone.unassigned":"Unassigned",
+    "ui.working":"WORK","ui.moving":"MOVE","ui.idle":"IDLE","ui.blocked":"BLOCK",
+    "ui.teamNow":"NOW","ui.flow":"FEED","ui.noActive":"Nobody active","ui.quietFor":"Quiet for {span}",
+    "ui.lastAct":"last {t}","ui.noRecord":"no record","ui.quiet":"Quiet right now","ui.gone":"{n} off",
+    "ui.scope.out":"outside the repo","ui.blockedWord":"blocked",
+    "ui.owner.title":"FOR YOU","ui.in.title":"YOUR ASKS","ui.in.ask":"+ ASK THE TEAM","ui.in.send":"SEND",
+    "ui.in.ph":"Write here and it becomes a card","ui.oldest":"oldest {d}d","ui.yourTurn":"your turn {n}",
+    "ui.src.head":"Sources","ui.pm.head":"PM report","ui.ok":"ok","ui.active":"{n} active",
+    "ui.v4.back":"< TEAM","ui.v4.today":"TODAY","ui.v4.since":"since {t}","ui.v4.now":"now",
+    "ui.v4.for":"for {d}","ui.v4.went":"Went","ui.v4.talked":"Talked","ui.v4.total":"Total",
+    "ui.v4.work":"work","ui.v4.idle":"idle","ui.v4.off":"off","ui.v4.blocked":"blocked",
+    "ui.v4.legendWork":"working","ui.v4.legendIdle":"idle","ui.v4.legendOff":"off","ui.v4.legendBlock":"blocked",
+    "ui.v4.noEvents":"No record today — the collector was not running, or this person did nothing observable.",
+    "ui.v4.meetingWith":"meeting with {who}","ui.v4.visiting":"on the way to {room}",
+    "ui.v4.offAt":"left at {t}","ui.v4.rooms":"rooms",
+    "ui.tl.start":"started working","ui.tl.stop":"paused","ui.tl.off":"left","ui.tl.seen":"came in",
+    "ui.tl.move":"moved {a} > {b}","ui.tl.blockOn":"reported blocked","ui.tl.blockOff":"unblocked",
+  },
+  ko: {
+    "act.doc":"문서 작성","act.code":"코드 수정","act.test":"테스트 작성","act.config":"설정 변경",
+    "act.explore":"코드 살펴보는 중","act.web":"자료 조사","act.review":"결과 확인","act.run":"작업 실행",
+    "act.runtest":"테스트 실행","act.save":"변경분 저장","act.deploy":"서버에 반영","act.wait":"결과 대기",
+    "act.talk":"팀원과 협의","act.delegate":"작업 위임","act.share":"결과 공유","act.plan":"계획 정리","act.other":"작업 중",
+    "status.working":"작업 중","status.idle":"쉬는 중","status.waiting":"입력 대기","status.offline":"퇴근",
+    "wait.permission":"승인 필요","wait.stop":"답변 필요",
+    "zone.meeting":"회의실","zone.lounge":"라운지","zone.offboard":"퇴근 보드","zone.unassigned":"미배정",
+    "ui.working":"작업","ui.moving":"이동","ui.idle":"유휴","ui.blocked":"차단",
+    "ui.teamNow":"지금","ui.flow":"흐름","ui.noActive":"활동 중인 팀원 없음","ui.quietFor":"{span} 조용",
+    "ui.lastAct":"마지막 {t}","ui.noRecord":"기록 없음","ui.quiet":"지금은 조용함","ui.gone":"퇴근 {n}",
+    "ui.scope.out":"저장소 밖","ui.blockedWord":"막힘",
+    "ui.owner.title":"내가 볼 것","ui.in.title":"내가 맡긴 것","ui.in.ask":"+ 팀에 맡기기","ui.in.send":"보내기",
+    "ui.in.ph":"여기에 적으면 카드가 됩니다","ui.oldest":"최장 {d}일","ui.yourTurn":"오너 차례 {n}",
+    "ui.src.head":"읽는 곳","ui.pm.head":"PM 리포트","ui.ok":"정상","ui.active":"활성 {n}",
+    "ui.v4.back":"< 팀","ui.v4.today":"오늘","ui.v4.since":"{t} 부터","ui.v4.now":"지금",
+    "ui.v4.for":"{d} 째","ui.v4.went":"동선","ui.v4.talked":"협의","ui.v4.total":"합계",
+    "ui.v4.work":"작업","ui.v4.idle":"유휴","ui.v4.off":"퇴근","ui.v4.blocked":"막힘",
+    "ui.v4.legendWork":"작업","ui.v4.legendIdle":"유휴","ui.v4.legendOff":"퇴근","ui.v4.legendBlock":"막힘",
+    "ui.v4.noEvents":"오늘 기록 없음 — 수집기가 안 돌았거나, 관측 가능한 행동이 없었다.",
+    "ui.v4.meetingWith":"{who} 와 회의","ui.v4.visiting":"{room} 으로 가는 중",
+    "ui.v4.offAt":"{t} 퇴근","ui.v4.rooms":"방",
+    "ui.tl.start":"일 시작","ui.tl.stop":"손 놓음","ui.tl.off":"퇴근","ui.tl.seen":"출근",
+    "ui.tl.move":"이동 {a} > {b}","ui.tl.blockOn":"막힘 신고","ui.tl.blockOff":"막힘 해제",
+  }
+};
+let LANG = "en";
+const t  = (k, fb) => (LEX[LANG][k] ?? LEX.en[k] ?? fb ?? k);
+const tf = (k, v) => t(k).replace(/\{(\w+)\}/g, (_, n) => v[n] ?? "");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const LOCALE = () => LANG === "ko" ? "ko-KR" : "en-US";
+const hhmm = d => d.toLocaleTimeString("en-GB", { hour12: false, hour: "2-digit", minute: "2-digit" });
+const ago = sec => sec == null ? t("ui.noRecord")
+  : sec < 90 ? (LANG === "ko" ? "방금" : "just now")
+  : sec < 3600 ? (LANG === "ko" ? `${Math.round(sec/60)}분 전` : `${Math.round(sec/60)}m ago`)
+  : sec < 86400 ? (LANG === "ko" ? `${Math.round(sec/3600)}시간 전` : `${Math.round(sec/3600)}h ago`)
+  : (LANG === "ko" ? `${Math.round(sec/86400)}일 전` : `${Math.round(sec/86400)}d ago`);
+const dur = sec => { const m = Math.round(sec/60); if (m < 60) return LANG === "ko" ? `${m}분` : `${m}m`;
+  const h = Math.floor(m/60), r = m % 60; return LANG === "ko" ? `${h}시간${r ? " " + r + "분" : ""}` : `${h}h${r ? " " + r + "m" : ""}`; };
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   픽스처 — 검수용 장면. 실명·사내 프로젝트명 없음(팀 역할명만).
+   모양은 state.json 의 members 와 같고, 이벤트는 events.jsonl 의 kind 를 그대로 쓴다.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const NOW = new Date("2026-10-13T14:50:00+09:00");
+const T = s => new Date(`2026-10-13T${s}:00+09:00`);
+const ROOMS = { "기획":{ko:"기획",en:"PLANNING"}, "개발":{ko:"개발",en:"DEV"}, "품질":{ko:"품질",en:"QUALITY"},
+                "디자인":{ko:"디자인",en:"DESIGN"}, "기록":{ko:"기록",en:"DOCS"}, "분석":{ko:"분석",en:"ANALYSIS"},
+                "미배정":{ko:"미배정",en:"UNASSIGNED"} };
+const roomLabel = r => r === "회의실" ? t("zone.meeting") : (ROOMS[r] ? ROOMS[r][LANG] : r);
+const MEMBERS = [
+  { name:"planner", status:"working", room:"기획", project:"Openfloor", act:"doc",  act_target:"docs/renewal-v1.md", target_scope:"in", act_n:6, blocked:false, hair:0 },
+  { name:"PM",      status:"working", room:"기획", project:"Openfloor", act:"talk", act_target:"", target_scope:"none", act_n:3, blocked:false, hair:1, meeting:"QA" },
+  { name:"QA",      status:"working", room:"품질", project:"Openfloor", act:"talk", act_target:"", target_scope:"none", act_n:2, blocked:false, hair:2, meeting:"PM" },
+  { name:"QA2",     status:"working", room:"품질", project:"Blog",      act:"runtest", act_target:"e2e/board.spec.ts", target_scope:"in", act_n:4, blocked:false, hair:1 },
+  { name:"dev",     status:"working", room:"개발", project:"Openfloor", act:"code", act_target:"collector/office.html", target_scope:"in", act_n:9, blocked:false, hair:2 },
+  { name:"dev2",    status:"working", room:"개발", project:"Openfloor", act:"share", act_target:"", target_scope:"out", act_n:1, blocked:false, hair:0, visiting:"품질" },
+  { name:"design",  status:"working", room:"디자인", project:"Openfloor", act:"doc", act_target:"docs/design/mockup-v4.html", target_scope:"in", act_n:5, blocked:false, hair:1 },
+  { name:"design2", status:"working", room:"디자인", project:"Blog", act:"deploy", act_target:"", target_scope:"out", act_n:1, blocked:true, wait:"permission", hair:0 },
+  { name:"tw",      status:"idle",    room:"기록", project:"Blog",      act:"",     act_target:"", target_scope:"none", act_n:0, blocked:false, hair:2, idle_sec:48*60 },
+  { name:"guest-7a1c", status:"idle", room:null, project:"",           act:"",     act_target:"", target_scope:"none", act_n:0, blocked:false, hair:0, guest:true, idle_sec:22*60 },
+  { name:"devops",  status:"offline", room:null, project:"Tooling",    act:"",     act_target:"", target_scope:"none", act_n:0, blocked:false, hair:1, off_at:T("12:31") },
+  { name:"analyst", status:"offline", room:null, project:"",           act:"",     act_target:"", target_scope:"none", act_n:0, blocked:false, hair:2, off_at:T("11:05") },
+];
+const ROOM_LAST_SEC = { "분석": null, "미배정": 2*3600+12*60 };
+
+/* 이벤트 — events.jsonl 과 같은 kind(seen·status·act·move·block). 시각은 분 단위 */
+const EV = [];
+const ev = (who, time, kind, extra) => EV.push({ ts: T(time), who, kind, ...extra });
+// dev — 선택 화면의 주인공
+ev("dev","09:12","seen",{room:"개발",act:"explore"}); ev("dev","09:12","status",{from:"offline",to:"working"});
+ev("dev","09:40","act",{act:"doc",target:"docs/design/HANDOVER.md",scope:"in"});
+ev("dev","10:25","act",{act:"runtest",target:"",scope:"in"});
+ev("dev","10:31","act",{act:"doc",target:"docs/design/HANDOVER.md",scope:"in"});
+ev("dev","11:02","move",{from:"개발",to:"회의실"}); ev("dev","11:02","act",{act:"talk",target:"",scope:"none",with:"QA"});
+ev("dev","11:35","move",{from:"회의실",to:"개발"}); ev("dev","11:35","act",{act:"code",target:"collector/office.html",scope:"in"});
+ev("dev","12:05","status",{from:"working",to:"idle"});
+ev("dev","13:00","status",{from:"idle",to:"working"}); ev("dev","13:00","act",{act:"code",target:"collector/office.html",scope:"in"});
+ev("dev","13:41","block",{on:true}); ev("dev","13:58","block",{on:false});
+ev("dev","13:58","act",{act:"review",target:"",scope:"in"});
+ev("dev","14:20","act",{act:"code",target:"collector/office.html",scope:"in"});
+// 나머지 — 피드용
+ev("planner","09:05","seen",{room:"기획",act:"doc"}); ev("planner","09:05","status",{from:"offline",to:"working"});
+ev("PM","09:02","seen",{room:"기획",act:"plan"}); ev("PM","09:02","status",{from:"offline",to:"working"});
+ev("PM","09:30","act",{act:"share",target:"",scope:"out"});
+ev("QA","09:20","seen",{room:"품질",act:"runtest"}); ev("QA","09:20","status",{from:"offline",to:"working"});
+ev("QA2","09:48","seen",{room:"품질",act:"test"}); ev("QA2","09:48","status",{from:"offline",to:"working"});
+ev("design","09:15","seen",{room:"디자인",act:"doc"}); ev("design","09:15","status",{from:"offline",to:"working"});
+ev("design2","10:02","seen",{room:"디자인",act:"deploy"}); ev("design2","10:02","status",{from:"offline",to:"working"});
+ev("tw","09:33","seen",{room:"기록",act:"doc"}); ev("tw","09:33","status",{from:"offline",to:"working"});
+ev("devops","09:10","seen",{room:"개발",act:"config"}); ev("devops","09:10","status",{from:"offline",to:"working"});
+ev("devops","12:31","status",{from:"working",to:"offline"});
+ev("analyst","09:40","seen",{room:"분석",act:"review"}); ev("analyst","11:05","status",{from:"working",to:"offline"});
+ev("dev2","09:25","seen",{room:"개발",act:"code"}); ev("dev2","09:25","status",{from:"offline",to:"working"});
+ev("tw","14:02","status",{from:"working",to:"idle"});
+ev("design2","14:31","block",{on:true});
+ev("PM","14:40","move",{from:"기획",to:"회의실"}); ev("QA","14:40","move",{from:"품질",to:"회의실"});
+ev("PM","14:40","act",{act:"talk",target:"",scope:"none",with:"QA"}); ev("QA","14:40","act",{act:"talk",target:"",scope:"none",with:"PM"});
+ev("dev2","14:48","act",{act:"share",target:"",scope:"out"}); ev("dev2","14:49","move",{from:"개발",to:"품질"});
+EV.sort((a, b) => a.ts - b.ts);
+
+const OWNER_ITEMS = [
+  { title:"발생 0건 행을 표에 어떻게 보여줄까 — 별 구획 vs 현행", by:"PM", days:32, hard:true },
+  { title:"승계 규칙 변경 승인 — 형제 행이 있으면 구 체계 행은 안 물려준다", by:"QA2", days:32, hard:true },
+  { title:"이미 나간 리포트 5건을 지금 기준으로 다시 만들까", by:"PM", days:32, hard:false },
+  { title:"같은 원격을 가리키는 방치 클론 하나를 정리할까", by:"dev2", days:32, hard:false },
+  { title:"커밋된 PNG 7장 눈 검증", by:"PM", days:33, hard:false },
+  { title:"커밋 저자 실명·사내 이메일 — 이력 전체", by:"design2", days:33, hard:true },
+];
+const ASK_ITEMS = [
+  { title:"리포트 열 이름 변경 + 종료일 캘린더", by:"dev2", days:32, zone:"mine" },
+  { title:"종료일을 PDF 에도", by:"dev2", days:32, zone:"mine" },
+  { title:"명령을 연달아 쌓으면 어떻게 되나", by:"PM", days:32, zone:"mine" },
+  { title:"WSL 입구 동기화", by:"dev", days:32, zone:"mine" },
+  { title:"status쪽 인프라감시는 일단 빼자", by:"dev", days:32, zone:"mine" },
+];
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   스프라이트 — 12×14 격자, 한 칸 = --px. SVG rect 로 찍는다(crispEdges).
+   기호: # 윤곽/머리카락(ink) · s 피부(paper) · b 셔츠(tone2, 게스트는 paper) · e 눈(ink) · . 빈칸
+   ═══════════════════════════════════════════════════════════════════════════ */
+const BODY_STAND = [
+  "....####....",
+  "...######...",
+  "...#hhhh#...",
+  "...#ssss#...",
+  "...#sese#...",
+  "...#ssss#...",
+  "....####....",
+  "..##bbbb##..",
+  ".##bbbbbb##.",
+  ".#.bbbbbb.#.",
+  "...#bbbb#...",
+  "...##..##...",
+  "...##..##...",
+  "...##..##...",
+];
+const BODY_WALK = BODY_STAND.slice(0, 11).concat(["..##....##..", ".##......##.", ".##......##."]);
+const BODY_SIT  = BODY_STAND.slice(0, 11).concat(["............", "............", "............"]);
+const HAIR = { 0: "hhhh", 1: "hhss", 2: "ssss" };     // 0 더벅머리 · 1 가르마 · 2 모자(위 두 줄 넓힘)
+function spriteSvg(m, pose = "stand", px = 3){
+  const rows = (pose === "walk" ? BODY_WALK : pose === "sit" ? BODY_SIT : BODY_STAND).slice();
+  rows[2] = rows[2].slice(0, 4) + HAIR[m.hair ?? 0] + rows[2].slice(8);
+  if ((m.hair ?? 0) === 2) { rows[0] = "...######..."; rows[1] = "..########.."; }
+  const fill = { "#": "var(--ink)", h: "var(--ink)", e: "var(--ink)", s: "var(--paper)", b: m.guest ? "var(--paper)" : "var(--tone2)" };
+  let out = "";
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) { const c = r[x]; if (c === ".") continue;
+    out += `<rect x="${x}" y="${y}" width="1" height="1" fill="${fill[c]}"/>`; } });
+  const w = 12 * px, h = 14 * px;
+  return `<svg viewBox="0 0 12 14" width="${w}" height="${h}" aria-hidden="true">${out}</svg>`;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   화면 상태
+   ═══════════════════════════════════════════════════════════════════════════ */
+let selected = null;
+const open = { owner: false, ask: false, askbox: false };
+const byName = n => MEMBERS.find(m => m.name === n);
+const motionOf = m => ({ doc:"type", code:"type", test:"type", config:"type", plan:"type", schedule:"type",
+  explore:"read", web:"read", review:"read", watch:"read", issue:"read", external:"read",
+  run:"run", runtest:"run", save:"run", deploy:"run", wait:"run", delegate:"run", share:"run", other:"run" }[m.act] || "");
+const actLabel = m => m.act ? t("act." + m.act, m.act) : "";
+const targetText = m => m.target_scope === "out" ? t("ui.scope.out") : (m.target_scope === "none" ? "" : (m.act_target || ""));
+
+function seatHtml(m, opts = {}){
+  const cls = ["seat", m.status, m.blocked ? "blocked" : "", (m.status === "idle" || m.status === "waiting") ? "dim" : "",
+    "act-" + motionOf(m), selected === m.name ? "sel" : "", opts.lounge ? "lounge" : ""].join(" ");
+  return `<div class="${cls}" data-name="${esc(m.name)}">
+    <span class="bang">!</span>
+    <span class="sig type"><i></i><i></i><i></i></span><span class="sig run"><i></i><i></i><i></i></span><span class="sig read"><i></i></span>
+    ${spriteSvg(m, opts.lounge ? "stand" : "sit")}<div class="desk"></div><span class="tag">${esc(m.name)}</span></div>`;
+}
+
+function renderHud(){
+  const inMotion = MEMBERS.filter(m => m.visiting).length;
+  const c = { working: MEMBERS.filter(m => m.status === "working" && !m.visiting).length, moving: inMotion,
+              idle: MEMBERS.filter(m => m.status === "idle" || m.status === "waiting").length,
+              blocked: MEMBERS.filter(m => m.blocked).length };
+  document.getElementById("hud").innerHTML = ["working", "moving", "idle", "blocked"].map(k =>
+    `<span class="${k === "blocked" && c[k] ? "alarm" : (c[k] ? "on" : "")}">${esc(t("ui." + k))} <b class="nums">${c[k]}</b></span>`).join("");
+  document.getElementById("clockT").textContent = NOW.toLocaleTimeString("en-GB", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" });
+}
+
+function renderOffice(){
+  const inMeet = m => !!m.meeting;
+  const roomsEl = document.getElementById("rooms"), platesEl = document.getElementById("plates");
+  let rooms = "", plates = "";
+  for (const r of Object.keys(ROOMS)){
+    const ms = MEMBERS.filter(m => m.room === r && m.status !== "offline" && !inMeet(m) && !m.visiting);
+    if (!ms.length){
+      const sec = ROOM_LAST_SEC[r];
+      plates += `<div class="plate"><span class="pdoor"></span><b>${esc(roomLabel(r))}</b>
+        <span class="when">${sec == null ? esc(t("ui.noRecord")) : esc(tf("ui.lastAct", { t: ago(sec) }))}</span></div>`;
+      continue;
+    }
+    const lit = ms.some(m => m.status === "working");
+    const lead = ms.find(m => m.status === "working" && m.act) ;
+    rooms += `<section class="room ${lit ? "lit" : ""}" data-room="${esc(r)}">
+      <div class="rh"><b>${esc(roomLabel(r))}</b>${lead ? `<span class="rtask">${esc(actLabel(lead))}${targetText(lead) ? " · " + esc(targetText(lead)) : ""}</span>` : ""}</div>
+      <div class="floor">${ms.map(m => seatHtml(m)).join("")}</div>
+      <i class="door l"></i><i class="door r"></i></section>`;
+  }
+  roomsEl.innerHTML = rooms; platesEl.innerHTML = plates;
+
+  // 하단: 회의실 · 라운지 · 퇴근
+  const meet = MEMBERS.filter(m => m.meeting && m.status !== "offline");
+  const lounge = MEMBERS.filter(m => !m.room && m.status !== "offline" && !m.visiting);
+  const off = MEMBERS.filter(m => m.status === "offline");
+  document.getElementById("bottom").innerHTML = `
+    <section class="zone ${meet.length ? "room lit" : ""}"><div class="rh"><b>${esc(t("zone.meeting"))}</b>
+        ${meet.length ? `<span class="sub">${esc(meet.map(m => m.name).join(" · "))}</span>` : ""}</div>
+      <div class="floor">${meet.map(m => seatHtml(m, { lounge: true })).join("")}
+        ${meet.length ? `<i class="mtable" style="left:calc(30px + var(--seat-w) - 6px);width:calc(var(--seat-gap) + 12px)"></i>` : `<span class="note">${esc(t("ui.quiet"))}</span>`}</div>
+      <i class="door l"></i><i class="door r"></i></section>
+    <section class="zone"><div class="rh"><b>${esc(t("zone.lounge"))}</b></div>
+      <div class="floor">${lounge.map(m => seatHtml(m, { lounge: true })).join("")}<i class="sofa"></i></div>
+      <i class="door l"></i><i class="door r"></i></section>
+    <section class="zone"><div class="rh"><b>${esc(t("zone.offboard"))}</b><span class="sub nums">${off.length}</span></div>
+      <div class="offlist">${off.map(m => `<span class="who idle" data-name="${esc(m.name)}"><i></i>${esc(m.name)}</span>`).join("")}</div></section>`;
+
+  // 복도의 보행자 — 시안에선 자리를 고정한다(실구현은 경로 산출 규칙 room §5 를 그대로 쓴다)
+  for (const w of document.querySelectorAll(".walker")) w.remove();
+  for (const m of MEMBERS.filter(m => m.visiting && m.status !== "offline")){
+    const el = document.createElement("div");
+    el.className = "walker go"; el.dataset.name = m.name;
+    el.style.left = "634px"; el.style.top = "102px";
+    el.innerHTML = `<span class="fa">${spriteSvg(m, "stand")}</span><span class="fb">${spriteSvg(m, "walk")}</span>`;
+    document.getElementById("office").appendChild(el);
+  }
+  for (const el of document.querySelectorAll("[data-name]"))
+    el.addEventListener("click", () => { selected = el.dataset.name; renderAll(); });
+}
+
+/* ── 관제판 ────────────────────────────────────────────────────────────── */
+function stripsHtml(){
+  const mine = ASK_ITEMS.filter(a => a.zone === "mine").length;
+  const oldestO = Math.max(...OWNER_ITEMS.map(o => o.days)), oldestA = Math.max(...ASK_ITEMS.map(o => o.days));
+  return `
+    <div class="strip ${open.owner ? "open" : ""} ${OWNER_ITEMS.some(o => o.hard) ? "mine" : ""}" data-strip="owner">
+      <i class="tri"></i><span>${esc(t("ui.owner.title"))}</span><span class="n nums">${OWNER_ITEMS.length}</span>
+      <span class="age nums">${esc(tf("ui.oldest", { d: oldestO }))}</span></div>
+    <div class="stripbody ${open.owner ? "open" : ""}">${OWNER_ITEMS.map(o => `<div class="oitem ${o.hard ? "hard" : ""}">
+      <div class="t"><span>${esc(o.title)}</span><span class="sub nums">${o.days}d</span></div><div class="by">${esc(o.by)}</div></div>`).join("")}</div>
+    <div class="strip ${open.ask ? "open" : ""}" data-strip="ask">
+      <i class="tri"></i><span>${esc(t("ui.in.title"))}</span><span class="n nums">${ASK_ITEMS.length}</span>
+      <span class="age nums">${esc(tf("ui.yourTurn", { n: mine }))} · ${esc(tf("ui.oldest", { d: oldestA }))}</span></div>
+    <div class="stripbody ${open.ask ? "open" : ""}">${ASK_ITEMS.map(o => `<div class="oitem hard">
+      <div class="t"><span>${esc(o.title)}</span><span class="sub nums">${o.days}d</span></div><div class="by">${esc(o.by)}</div></div>`).join("")}</div>
+    <div class="ask ${open.askbox ? "open" : ""}">
+      <textarea placeholder="${esc(t("ui.in.ph"))}"></textarea>
+      <div class="row"><button class="btn ${open.askbox ? "inv" : ""}" data-strip="askbox">${esc(open.askbox ? t("ui.in.send") : t("ui.in.ask"))}</button><span class="msg"></span></div></div>`;
+}
+
+function teamHtml(){
+  const groups = new Map();
+  for (const m of MEMBERS){
+    if (m.status === "offline") continue;
+    const k = (m.status === "idle" || m.status === "waiting") ? "__idle" : (m.act || "other");
+    (groups.get(k) || groups.set(k, []).get(k)).push(m);
+  }
+  const rows = [...groups.entries()].sort((a, b) => (a[0] === "__idle") - (b[0] === "__idle") || b[1].length - a[1].length);
+  const feed = EV.slice(-8).reverse().map(e => {
+    let text = "";
+    if (e.kind === "act") text = t("act." + e.act, e.act) + (e.with ? ` · ${e.with}` : "");
+    else if (e.kind === "move") text = tf("ui.tl.move", { a: roomLabel(e.from), b: roomLabel(e.to) });
+    else if (e.kind === "status") text = e.to === "working" ? t("ui.tl.start") : e.to === "offline" ? t("ui.tl.off") : t("ui.tl.stop");
+    else if (e.kind === "block") text = e.on ? t("ui.tl.blockOn") : t("ui.tl.blockOff");
+    else if (e.kind === "seen") text = t("ui.tl.seen");
+    return `<div class="e"><time class="nums">${esc(hhmm(e.ts))}</time><p><span class="who" data-name="${esc(e.who)}"><b>${esc(e.who)}</b></span> ${esc(text)}</p></div>`;
+  }).join("");
+  return stripsHtml() + `
+    <h3>${esc(t("ui.teamNow"))}</h3>
+    <div class="board">${rows.map(([k, ms]) => `<span class="bk ${k === "__idle" ? "idle" : ""}">${esc(k === "__idle" ? t("status.idle") : t("act." + k, k))}</span>
+      <span class="bn">${ms.map(m => `<span class="who ${m.status !== "working" ? "idle" : ""}" data-name="${esc(m.name)}"><i></i>${esc(m.name)}${m.blocked ? " !" : ""}</span>`).join("")}</span>`).join("")}</div>
+    <h3>${esc(t("ui.flow"))}</h3>
+    <div class="feed">${feed}</div>
+    <div class="foot">
+      <span>${esc(t("ui.src.head"))} <b>${esc(t("ui.ok"))}</b> · 2 · ${esc(tf("ui.active", { n: 11 }))}</span>
+      <span>${esc(t("ui.pm.head"))} <b>09:32</b> · report-2026-10-13.md</span></div>`;
+}
+
+/* 한 사람의 오늘 — 이벤트를 **구간**으로 접는다. 구간 = (시작, 끝, 종류, 행위) */
+function segmentsOf(name){
+  const evs = EV.filter(e => e.who === name);
+  if (!evs.length) return { segs: [], start: null, moves: [], talks: [] };
+  const segs = [], moves = [], talks = new Set();
+  let cur = null, status = "offline", act = "", blocked = false;
+  const push = (ts) => { if (cur && ts > cur.start) segs.push({ ...cur, end: ts }); };
+  const kindOf = () => status === "offline" ? "off" : blocked ? "block" : status === "working" ? "work" : "idle";
+  for (const e of evs){
+    if (e.kind === "seen") { status = "working"; act = e.act || ""; }
+    if (e.kind === "status") status = e.to;
+    if (e.kind === "act") { act = e.act; if (e.with) talks.add(e.with); }
+    if (e.kind === "block") blocked = !!e.on;
+    if (e.kind === "move") moves.push({ ts: e.ts, from: e.from, to: e.to });
+    const k = kindOf(), label = k === "work" ? act : "";
+    if (!cur || cur.kind !== k || cur.act !== label){ push(e.ts); cur = { start: e.ts, kind: k, act: label }; }
+  }
+  push(NOW); if (cur) segs[segs.length - 1].now = true;
+  return { segs, start: evs[0].ts, moves, talks: [...talks] };
+}
+
+function personHtml(m){
+  const { segs, start, moves, talks } = segmentsOf(m.name);
+  const total = { work: 0, idle: 0, off: 0, block: 0 };
+  for (const s of segs) total[s.kind] += (s.end - s.start) / 1000;
+  const span = start ? NOW - start : 1;
+  const where = m.meeting ? tf("ui.v4.meetingWith", { who: m.meeting }) : m.visiting ? tf("ui.v4.visiting", { room: roomLabel(m.visiting) })
+    : m.status === "offline" ? tf("ui.v4.offAt", { t: hhmm(m.off_at) }) : m.room ? roomLabel(m.room) : t("zone.lounge");
+  const stat = t("status." + m.status) + (m.blocked ? ` · ${t("wait." + (m.wait || "stop"))}` : "") + (m.status === "idle" && m.idle_sec ? ` ${dur(m.idle_sec)}` : "");
+  const path = moves.length ? [moves[0].from, ...moves.map(x => x.to)] : [m.room];
+  const rooms = path.length > 6 ? [...path.slice(0, 2), "…", ...path.slice(-3)] : path;
+  return `
+    <div class="pbar"><button class="btn" data-back="1">${esc(t("ui.v4.back"))}</button>
+      <span class="sub">${esc(m.project || "")}</span></div>
+    <div class="pname">${spriteSvg(m, "stand", 2)}<div><div class="nm">${esc(m.name)}${m.blocked ? " !" : ""}</div>
+      <div class="st">${esc(stat)} · ${esc(where)}</div></div></div>
+    ${m.status !== "offline" && (m.act || m.status === "idle") ? `<div class="now">${m.act ? `<span class="vb">${esc(actLabel(m))}</span>` : ""}${esc(targetText(m))}
+      ${m.act_n > 1 ? `<span class="sub nums"> · ${m.act_n}</span>` : ""}</div>` : ""}
+    <h3>${esc(t("ui.v4.today"))}${start ? ` · ${esc(tf("ui.v4.since", { t: hhmm(start) }))}` : ""}</h3>
+    ${!segs.length ? `<div class="sub" style="padding:0 14px 10px">${esc(t("ui.v4.noEvents"))}</div>` : `
+    <div class="strip24">${segs.map(s => `<i class="${s.kind}" style="width:${((s.end - s.start) / span * 100).toFixed(2)}%" title="${esc(hhmm(s.start))}–${esc(hhmm(s.end))}"></i>`).join("")}</div>
+    <div class="ticks nums"><span>${esc(hhmm(start))}</span><span>${esc(hhmm(NOW))}</span></div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>${esc(t("ui.v4.legendWork"))}</span>
+      <span><i style="background:repeating-linear-gradient(135deg,var(--tone2) 0 2px,transparent 2px 5px)"></i>${esc(t("ui.v4.legendIdle"))}</span>
+      <span><i style="background:repeating-linear-gradient(90deg,var(--ink) 0 3px,var(--paper) 3px 6px)"></i>${esc(t("ui.v4.legendBlock"))}</span>
+      <span><i></i>${esc(t("ui.v4.legendOff"))}</span></div>
+    <div class="seglist">${segs.map(s => `<div class="s ${s.kind} ${s.now ? "now" : ""}">
+      <time class="nums">${esc(hhmm(s.start))}–${s.now ? esc(t("ui.v4.now")) : esc(hhmm(s.end))}</time>
+      <span>${esc(s.kind === "work" ? (s.act ? t("act." + s.act, s.act) : t("act.other")) : s.kind === "idle" ? t("status.idle") : s.kind === "block" ? t("ui.v4.blocked") : t("status.offline"))}</span>
+      <span class="d nums">${esc(dur((s.end - s.start) / 1000))}</span></div>`).join("")}</div>
+    <div class="kv">
+      <span class="k">${esc(t("ui.v4.total"))}</span><span class="nums">${esc(t("ui.v4.work"))} <b>${esc(dur(total.work))}</b> · ${esc(t("ui.v4.idle"))} ${esc(dur(total.idle))}${total.block ? ` · ${esc(t("ui.v4.blocked"))} ${esc(dur(total.block))}` : ""}</span>
+      <span class="k">${esc(t("ui.v4.went"))}</span><span>${esc(rooms.map(r => r === "…" ? r : roomLabel(r)).join(" > ") || "—")}</span>
+      <span class="k">${esc(t("ui.v4.talked"))}</span><span>${talks.length ? talks.map(w => `<span class="who" data-name="${esc(w)}"><i></i>${esc(w)}</span>`).join(" ") : "—"}</span>
+    </div>`}`;
+}
+
+function renderAside(){
+  const m = selected && byName(selected);
+  const el = document.getElementById("aside");
+  el.innerHTML = m ? personHtml(m) : teamHtml();
+  for (const s of el.querySelectorAll("[data-strip]"))
+    s.addEventListener("click", () => { const k = s.dataset.strip; open[k] = !open[k]; renderAside(); });
+  for (const b of el.querySelectorAll("[data-back]")) b.addEventListener("click", () => { selected = null; renderAll(); });
+  for (const w of el.querySelectorAll(".who[data-name]")) w.addEventListener("click", () => { selected = w.dataset.name; renderAll(); });
+}
+
+function renderAll(){ renderHud(); renderOffice(); renderAside(); }
+addEventListener("keydown", e => { if (e.key === "Escape" && selected){ selected = null; renderAll(); } });
+for (const b of document.querySelectorAll("#lang button")) b.addEventListener("click", () => {
+  LANG = b.dataset.lang; document.documentElement.lang = LANG;
+  for (const x of document.querySelectorAll("#lang button")) x.classList.toggle("on", x === b); renderAll(); });
+for (const b of document.querySelectorAll("#theme button")) b.addEventListener("click", () => {
+  document.documentElement.dataset.theme = b.dataset.theme;
+  for (const x of document.querySelectorAll("#theme button")) x.classList.toggle("on", x === b); });
+for (const b of document.querySelectorAll("#tint button")) b.addEventListener("click", () => {
+  if (b.dataset.tint) document.documentElement.dataset.tint = b.dataset.tint; else delete document.documentElement.dataset.tint;
+  for (const x of document.querySelectorAll("#tint button")) x.classList.toggle("on", x === b); });
+
+// 쿼리로 초기 상태를 고정한다 — 캡처 스크립트가 쓴다 (?theme=light&lang=ko&sel=dev&tint=gb&open=owner)
+const Q = new URLSearchParams(location.search);
+document.documentElement.dataset.theme = Q.get("theme") || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+document.querySelector(`#theme button[data-theme="${document.documentElement.dataset.theme}"]`)?.classList.add("on");
+document.querySelector(`#theme button:not([data-theme="${document.documentElement.dataset.theme}"])`)?.classList.remove("on");
+if (Q.get("tint")) { document.documentElement.dataset.tint = Q.get("tint"); document.querySelectorAll("#tint button").forEach(x => x.classList.toggle("on", x.dataset.tint === Q.get("tint"))); }
+if (Q.get("lang")) { LANG = Q.get("lang"); document.documentElement.lang = LANG; document.querySelectorAll("#lang button").forEach(x => x.classList.toggle("on", x.dataset.lang === LANG)); }
+if (Q.get("sel")) selected = Q.get("sel");
+for (const k of (Q.get("open") || "").split(",").filter(Boolean)) open[k] = true;
+renderAll();
+window.__v4 = { MEMBERS, EV, segmentsOf, select: n => { selected = n; renderAll(); } };   // 검수용
+</script>
+</body>
+</html>

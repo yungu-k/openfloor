@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>이동 검수 픽스처 — 고의 위반 4 + 정상 1</title>
+<style>
+  /* 검수기 자체 시험용 픽스처. 각 케이스는 data-expect 로 기대 판정을 선언한다.
+     검수기가 이 파일에서 pass/fail 을 정확히 갈라야 라이브에 쓸 자격이 생긴다. */
+  :root{--wall:#fff;--band:#EDEEF2;--baseboard:#DCDFE6;--line:#DFE2E8;--text:#1D2129;
+        --sub:#5E6675;--doorframe:#C2C7D1;--doorleaf:#E7E9EE;--doorway:#B9BFCA;--skin:#E8C49C;--leg:#B7BDC7}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#E6E8ED;font-family:"Malgun Gothic",sans-serif;padding:20px;
+       display:grid;grid-template-columns:repeat(2,1fr);gap:44px}
+  .case{position:relative}
+  .case > h3{font-size:12px;color:var(--sub);margin-bottom:6px}
+  .room{background:var(--wall);border:1px solid var(--line);border-radius:10px;
+        min-height:180px;position:relative;display:flex;flex-direction:column}
+  .room.clip{overflow:hidden}          /* 케이스 C 전용 */
+  .head{padding:10px 14px 0;font-size:13px;font-weight:700}
+  .band{margin-top:auto;background:var(--band);border-top:2px solid var(--baseboard);
+        min-height:88px;position:relative}
+  /* 문: 측벽, 개구부 y 범위를 검수기가 읽는다 */
+  .door{position:absolute;bottom:0;width:20px;height:74px;z-index:2}  /* 캐릭터보다 뒤 — 개구부는 구멍이지 덮개가 아니다 */
+  .door.l{left:9px} .door.r{right:9px}
+  .door .frame{position:absolute;inset:0;background:var(--doorframe);border-radius:3px 3px 0 0}
+  .door .way{position:absolute;left:2px;right:2px;top:2px;bottom:0;background:var(--doorway)}
+  .door .leaf{position:absolute;top:2px;bottom:0;left:2px;right:2px;background:var(--doorleaf);
+        border:1px solid var(--doorframe);border-bottom:none}
+  .door.open .leaf{width:5px}
+  /* 캐릭터: 절대배치로 프레임 한 장을 재현한다 */
+  .char{position:absolute;width:34px;z-index:5}
+  .char svg{display:block}
+</style>
+</head>
+<body>
+
+<div class="case" data-case="A-pass" data-expect="pass"
+     data-path="[[100,300],[160,300],[160,240],[240,240]]">
+  <h3>A. 정상 — 문 개구부 안에서 경계를 넘고, 경로는 직교</h3>
+  <div class="room">
+    <div class="head">A 정상</div>
+    <div class="band">
+      <div class="door r open" data-door="exit"><span class="frame"></span><span class="way"></span><span class="leaf"></span></div>
+      <div class="char" data-char="1" style="right:-6px;bottom:6px">
+        <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/><rect x="10" y="21" width="20" height="22" rx="7" fill="#2A6BD4"/><rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/><rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="case" data-case="B-wall" data-expect="fail:boundary"
+     data-path="[[100,300],[160,300],[160,240],[240,240]]">
+  <h3>B. 위반 — 경계를 넘지만 y가 개구부 밖(벽 통과)</h3>
+  <div class="room">
+    <div class="head">B 벽 통과</div>
+    <div class="band">
+      <div class="door r open" data-door="exit"><span class="frame"></span><span class="way"></span><span class="leaf"></span></div>
+      <!-- 문은 바닥에 있는데 캐릭터가 벽 높이에서 경계를 넘는다 -->
+      <div class="char" data-char="1" style="right:-6px;bottom:70px">
+        <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/><rect x="10" y="21" width="20" height="22" rx="7" fill="#C22770"/><rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/><rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="case" data-case="C-clip" data-expect="fail:clipped"
+     data-path="[[100,300],[160,300],[160,240],[240,240]]">
+  <h3>C. 위반 — 좌표는 정상인데 카드가 잘라먹는다(overflow:hidden)</h3>
+  <div class="room clip">
+    <div class="head">C 잘림</div>
+    <div class="band">
+      <div class="door r open" data-door="exit"><span class="frame"></span><span class="way"></span><span class="leaf"></span></div>
+      <div class="char" data-char="1" style="right:-24px;bottom:6px">
+        <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/><rect x="10" y="21" width="20" height="22" rx="7" fill="#068C7E"/><rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/><rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="case" data-case="D-diagonal" data-expect="fail:diagonal"
+     data-path="[[100,300],[160,240],[240,200]]">
+  <h3>D. 위반 — 경계는 정상이나 경로가 대각선</h3>
+  <div class="room">
+    <div class="head">D 대각선 경로</div>
+    <div class="band">
+      <div class="door r open" data-door="exit"><span class="frame"></span><span class="way"></span><span class="leaf"></span></div>
+      <div class="char" data-char="1" style="right:-6px;bottom:6px">
+        <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/><rect x="10" y="21" width="20" height="22" rx="7" fill="#CE7F2E"/><rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/><rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="case" data-case="E-closed" data-expect="fail:door-closed"
+     data-path="[[100,300],[160,300],[160,240],[240,240]]">
+  <h3>E. 위반 — 통과 중인데 문짝이 닫혀 있다</h3>
+  <div class="room">
+    <div class="head">E 닫힌 문 통과</div>
+    <div class="band">
+      <div class="door r" data-door="exit"><span class="frame"></span><span class="way"></span><span class="leaf"></span><span class="handle"></span></div>
+      <div class="char" data-char="1" style="right:-6px;bottom:6px">
+        <svg viewBox="0 0 40 60" width="34"><circle cx="20" cy="11" r="8.5" fill="var(--skin)"/><rect x="10" y="21" width="20" height="22" rx="7" fill="#A28F12"/><rect x="13" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/><rect x="21.5" y="44" width="5.5" height="12" rx="2.5" fill="var(--leg)"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

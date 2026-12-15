@@ -1,0 +1,7 @@
+{
+  "_comment": "복사해서 sources.local.json 으로 (gitignored — 홈 경로에는 실명이 들어간다). 세션 트랜스크립트를 읽을 **루트 목록**이다. 이 파일이 없으면 CLAUDE_CONFIG_DIR → ~/.claude/projects 한 곳만 읽는다. ⚠ 한 사람 한 PC 안에서도 WSL 홈과 Windows 홈으로 갈린다(실측: 세션 본체가 양쪽에 15개씩, 어느 쪽도 전부가 아니었다) — 그때 둘 다 적는다. label 은 화면에 그대로 나가는 이름이다(안 적으면 마스킹된 경로가 라벨이 되는데, 마스킹 뒤엔 두 홈이 똑같이 ~/.claude/projects 로 보여 서로 구분이 안 된다). 자리표시자(<…>)를 남긴 채로는 기동하지 않는다 — 복사만 하고 안 채우면 명단이 반쪽이 되는데 아무 신호가 없기 때문이다.",
+  "sources": [
+    { "label": "WSL 홈",     "path": "~/.claude/projects" },
+    { "label": "Windows 홈", "path": "/mnt/c/Users/<사용자>/.claude/projects" }
+  ]
+}

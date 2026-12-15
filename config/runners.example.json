@@ -1,0 +1,5 @@
+{
+  "_comment": "무인 실행기(claude -p) 레지스트리 — docs/runner-spec-v1.md §4-1. 키는 실행기 이름 run:<소유>/<작업> 에서 run: 을 뗀 것(소유 = teams.local.json 의 팀원 이름). status 는 그 스크립트가 이미 쓰는 「지금 상태」 JSON(최상위 status·updated), timeout_sec 는 호출부의 실제 timeout(없으면 3600). 복사해 runners.local.json 으로 두고 <you> 를 채운다 — 자리표시자가 남으면 기동을 거부한다. 파일이 없으면 트랜스크립트 판정(가동·끝남·끊김)만 쓴다.",
+  "Ops/nightly-build": {"status": "/home/<you>/project/reports/nightly-build/status.json", "timeout_sec": 2400},
+  "Ops/daily-report":  {"status": "/home/<you>/project/state/daily-report.json", "timeout_sec": 900}
+}
