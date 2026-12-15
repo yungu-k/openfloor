@@ -4,6 +4,8 @@
 It reads `~/.claude/projects/*/*.jsonl` (read-only), works out who is working, waiting or idle,
 and draws them on a 3D office floor. The UI switches between English and Korean.
 
+![Openfloor — two sessions (dev, QA) working, shown on the office floor](docs/screenshot.png)
+
 ### Quick start (English)
 
 Requires Python 3 (standard library only). Linux, macOS or WSL.
